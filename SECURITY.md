@@ -38,6 +38,7 @@ documentada que pide una auditoría.
 
 ## Protección contra bots (SOC 2 CC6.6 · ISO 27001 A.8.20)
 23. **Firebase App Check** con reCAPTCHA Enterprise (`src/firebase/config.js`): Firestore y el login solo aceptan pedidos hechos desde este sitio, no desde scripts o bots que copien la configuración pública de Firebase. Se activa con la variable `VITE_RECAPTCHA_SITE_KEY` y se exige en Firebase → App Check (*Enforce*).
+24. **Campo trampa anti-bots** (`src/components/CampoTrampa`) en la reserva y en las reseñas: invisible para las personas; si un bot lo completa, ve el mensaje de éxito pero no se guarda nada.
 
 ## Configurado fuera del código
 - **2FA con app de autenticación** en las cuentas de Google/Firebase, GitHub y Vercel de quienes administran.
