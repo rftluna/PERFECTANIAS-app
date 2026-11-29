@@ -14,7 +14,7 @@ documentada que pide una auditoría.
 
 ## Datos (Firestore)
 7. **Denegado por defecto**: colección sin regla = acceso bloqueado (`firestore.rules`).
-8. **Reservas privadas**: cualquiera puede crear una reserva con estructura exacta validada (campos, largos, formatos de fecha y hora); solo administradoras la leen, editan o borran.
+8. **Reservas privadas**: cualquiera puede crear una reserva con estructura exacta validada (campos, largos, formatos de fecha, hora y email; el email es opcional); solo administradoras la leen, editan o borran.
 9. **Disponibilidad sin datos personales**: los horarios ocupados se guardan separados de las reservas.
 10. **Reseñas moderadas**: las de clientas quedan pendientes hasta que una administradora las aprueba.
 

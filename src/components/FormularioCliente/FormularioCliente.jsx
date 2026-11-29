@@ -71,8 +71,11 @@ export const FormularioCliente = () => {
 
                     <Col sm={6} xs={12}>
                         <Form.Group>
-                            <Form.Label className="small fw-bold text-secondary">Correo electrónico</Form.Label>
-                            <Form.Control type="email" name="email" placeholder="nombre@correo.com" value={datosCliente.email} onChange={elInputCambio} />
+                            <Form.Label className="small fw-bold text-secondary">Correo electrónico (opcional)</Form.Label>
+                            <Form.Control type="email" name="email" placeholder="nombre@correo.com" maxLength={120} value={datosCliente.email} onChange={elInputCambio} />
+                            <Form.Text className="text-muted" style={{ fontSize: "11px" }}>
+                                Si lo dejás, te mandamos la confirmación del turno por mail.
+                            </Form.Text>
                         </Form.Group>
                     </Col>
 

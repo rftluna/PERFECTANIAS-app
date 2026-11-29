@@ -4,6 +4,9 @@ import { db } from "../firebase/config";
 import { toast } from "react-toastify";
 import emailjs from "@emailjs/browser";
 import { SENA_TEXTO, calcularSena } from "../utils/servicios";
+import { cargarDatosLegales } from "../utils/legales";
+
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 const TurnoContext = createContext();
 
@@ -279,8 +282,9 @@ export const TurnoProvider = ({ children }) => {
             return;
         }
 
-        if (!datosCliente.email.trim()) {
-            toast.error("Ingresa tu correo electrónico.");
+        // El email es opcional, pero si lo escribe tiene que ser válido.
+        if (datosCliente.email.trim() && !EMAIL_RE.test(datosCliente.email.trim())) {
+            toast.error("Revisá tu correo electrónico (o dejalo vacío).");
             return;
         }
 
@@ -442,14 +446,21 @@ export const TurnoProvider = ({ children }) => {
                 })
                 .join("\n");
 
-            // Envío de confirmación por correo.
-            if (emailDestino && serviceId && templateId && publicKey) {
+            // Envío de confirmación por correo: a la clienta si dejó su email;
+            // si no, al email de contacto del local (Panel → Legales), así siempre sale un correo.
+            let destinatario = emailDestino;
+            if (!destinatario) {
+                const datosLocal = await cargarDatosLegales();
+                destinatario = (datosLocal.email || "").trim();
+            }
+
+            if (destinatario && serviceId && templateId && publicKey) {
                 try {
                     await emailjs.send(
                         serviceId,
                         templateId,
                         {
-                            to_email: emailDestino,
+                            to_email: destinatario,
 
                             cliente_nombre: `${datosCliente.nombre} ${datosCliente.apellido}`.trim(),
 
@@ -482,7 +493,7 @@ export const TurnoProvider = ({ children }) => {
                 }
             } else {
                 console.warn("No se llamó a EmailJS. Configuración incompleta:", {
-                    tieneEmail: Boolean(emailDestino),
+                    tieneEmail: Boolean(destinatario),
                     tieneServiceId: Boolean(serviceId),
                     tieneTemplateId: Boolean(templateId),
                     tienePublicKey: Boolean(publicKey)

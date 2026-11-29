@@ -118,7 +118,7 @@ const Privacidad = ({ d }) => (
         <Seccion titulo="3. Para qué los usamos">
             <ul>
                 <li>Gestionar y confirmar tu turno, y contactarte por WhatsApp o email sobre él (cambios, recordatorios, seña).</li>
-                <li>Enviarte el email de confirmación de la reserva.</li>
+                <li>Enviar el email de confirmación de la reserva: a vos si dejaste tu email, y si no, al local.</li>
                 <li>Publicar tu opinión en el sitio, solo si la dejaste y fue aprobada.</li>
             </ul>
             <p>No vendemos ni cedemos tus datos a terceros para publicidad.</p>
