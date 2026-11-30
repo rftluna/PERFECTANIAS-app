@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { addDoc, collection, doc, getDoc, getDocs, serverTimestamp } from "firebase/firestore";
 import { db } from "../../firebase/config";
 import { LINKS_POR_DEFECTO, LINK_MAPS_PERFECTANIAS, LINK_OPINIONES_AGENDAMAS, calcularPromedio, cargarResenasAgendamas, formatearFechaResena, formatearPuntaje, unirResenas } from "./resenasUtils";
+import { CampoTrampa } from "../CampoTrampa/CampoTrampa";
 import "./ResenasGoogle.css";
 
 // 5 estrellas con relleno parcial (sirve para 4,5 por ejemplo).
@@ -59,10 +60,13 @@ const FormularioResena = ({ onVolver }) => {
     const [enviando, setEnviando] = useState(false);
     const [enviada, setEnviada] = useState(false);
     const [error, setError] = useState("");
+    const [trampa, setTrampa] = useState("");
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError("");
+        // Campo trampa completo = bot: se muestra el agradecimiento y no se guarda nada
+        if (trampa) return setEnviada(true);
         const nombre = form.nombre.trim();
         const texto = form.texto.trim();
         if (!nombre) return setError("Escribí tu nombre.");
@@ -110,6 +114,7 @@ const FormularioResena = ({ onVolver }) => {
 
     return (
         <form className="resena-form" onSubmit={handleSubmit}>
+            <CampoTrampa id="resena-sitio-web" value={trampa} onChange={setTrampa} />
             <h3>Dejá tu opinión</h3>
 
             <div className="resena-estrellas-elegir" role="radiogroup" aria-label="Puntaje" onMouseLeave={() => setHover(0)}>

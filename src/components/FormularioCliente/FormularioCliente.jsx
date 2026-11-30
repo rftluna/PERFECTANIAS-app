@@ -2,10 +2,13 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTurno } from "../../context/TurnoContext";
 import { Container, Form, Button, Row, Col, Spinner } from "react-bootstrap";
+import { toast } from "react-toastify";
+import { CampoTrampa } from "../CampoTrampa/CampoTrampa";
 
 export const FormularioCliente = () => {
     const { datosCliente, setDatosCliente, finalizarReserva, setPaso, loading } = useTurno();
     const [aceptaTerminos, setAceptaTerminos] = useState(false);
+    const [trampa, setTrampa] = useState("");
 
     const elInputCambio = (e) => {
         const { name, value } = e.target;
@@ -14,6 +17,13 @@ export const FormularioCliente = () => {
 
     const procesarConfirmacion = (e) => {
         e.preventDefault();
+
+        // Campo trampa completo = bot: se simula el éxito y no se guarda nada
+        if (trampa) {
+            toast.success("🎉 ¡Tu turno ha sido reservado con éxito!");
+            setPaso(1);
+            return;
+        }
 
         // Validación express de campos obligatorios
         if (!datosCliente.nombre.trim() || !datosCliente.apellido.trim() || !datosCliente.telefono.trim()) {
@@ -35,7 +45,8 @@ export const FormularioCliente = () => {
                 Tus datos personales
             </h4>
 
-            <Form onSubmit={procesarConfirmacion} className="p-4 border rounded-3 bg-white shadow-sm">
+            <Form onSubmit={procesarConfirmacion} className="p-4 border rounded-3 bg-white shadow-sm position-relative">
+                <CampoTrampa id="reserva-sitio-web" value={trampa} onChange={setTrampa} />
                 <Row className="g-3">
                     <Col sm={6} xs={12}>
                         <Form.Group>
@@ -60,8 +71,11 @@ export const FormularioCliente = () => {
 
                     <Col sm={6} xs={12}>
                         <Form.Group>
-                            <Form.Label className="small fw-bold text-secondary">Correo electrónico</Form.Label>
-                            <Form.Control type="email" name="email" placeholder="nombre@correo.com" value={datosCliente.email} onChange={elInputCambio} />
+                            <Form.Label className="small fw-bold text-secondary">Correo electrónico (opcional)</Form.Label>
+                            <Form.Control type="email" name="email" placeholder="nombre@correo.com" maxLength={120} value={datosCliente.email} onChange={elInputCambio} />
+                            <Form.Text className="text-muted" style={{ fontSize: "11px" }}>
+                                Si lo dejás, te mandamos la confirmación del turno por mail.
+                            </Form.Text>
                         </Form.Group>
                     </Col>
 

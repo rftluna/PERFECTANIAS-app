@@ -1,0 +1,9 @@
+/* Fuera de la pantalla (no display:none, que algunos bots detectan y saltean) */
+.campo-trampa {
+    position: absolute;
+    left: -10000px;
+    top: auto;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}

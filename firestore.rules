@@ -46,6 +46,13 @@ service cloud.firestore {
       return valor is string && valor.matches('^[0-9]{2}:[0-9]{2}$');
     }
 
+    // El email de la clienta es opcional: vacío o con formato de email.
+    function emailOpcionalValido(c) {
+      return !('email' in c)
+        || (c.email is string && (c.email == ''
+          || (c.email.size() <= 120 && c.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$'))));
+    }
+
     // Datos de la clienta dentro de la reserva.
     function clienteValido(c) {
       return c is map
@@ -53,7 +60,7 @@ service cloud.firestore {
         && textoValido(c.nombre, 60)
         && textoValido(c.apellido, 60)
         && textoValido(c.telefono, 30)
-        && textoValido(c.email, 120)
+        && emailOpcionalValido(c)
         && (!('notas' in c) || (c.notas is string && c.notas.size() <= 500));
     }
 
