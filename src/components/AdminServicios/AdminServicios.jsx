@@ -10,6 +10,8 @@ import { ResenasAdmin } from "./ResenasAdmin";
 import { AccesoAdmin } from "./AccesoAdmin";
 import { EquipoAdmin } from "./EquipoAdmin";
 import { LegalesAdmin } from "./LegalesAdmin";
+import { AgendaAdmin } from "./AgendaAdmin";
+import { CompartirAdmin } from "./CompartirAdmin";
 import { FotoServicio } from "../IlustracionServicio/IlustracionServicio";
 import { CATEGORIA_POR_DEFECTO, DURACION_POR_DEFECTO, ORDENES, SECCIONES, SECCION_POR_DEFECTO, categoriasDe, duracionDe, limpiarCategoria, normalizarCategoria, ordenarServicios, seccionDe } from "../../utils/servicios";
 
@@ -172,7 +174,9 @@ export const AdminServicios = () => {
             {/* PESTAÑAS DEL PANEL */}
             <div className="d-flex flex-wrap gap-2 mb-4">
                 {[
-                    { id: "reservas", texto: "📅 Reservas" },
+                    { id: "reservas", texto: "📋 Reservas" },
+                    { id: "agenda", texto: "📅 Agenda" },
+                    { id: "compartir", texto: "📣 Compartir" },
                     { id: "servicios", texto: "💅 Servicios" },
                     { id: "resenas", texto: "⭐ Reseñas" },
                     { id: "equipo", texto: "👭 Equipo" },
@@ -197,6 +201,10 @@ export const AdminServicios = () => {
 
             {seccion === "reservas" ? (
                 <ReservasAdmin />
+            ) : seccion === "agenda" ? (
+                <AgendaAdmin />
+            ) : seccion === "compartir" ? (
+                <CompartirAdmin />
             ) : seccion === "resenas" ? (
                 <ResenasAdmin />
             ) : seccion === "equipo" ? (

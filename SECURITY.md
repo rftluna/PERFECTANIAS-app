@@ -16,6 +16,7 @@ documentada que pide una auditoría.
 7. **Denegado por defecto**: colección sin regla = acceso bloqueado (`firestore.rules`).
 8. **Reservas privadas**: cualquiera puede crear una reserva con estructura exacta validada (campos, largos, formatos de fecha, hora y email; el email es opcional); solo administradoras la leen, editan o borran.
 9. **Disponibilidad sin datos personales**: los horarios ocupados se guardan separados de las reservas.
+9b. **Solo se reservan horarios abiertos en la agenda** (`/agenda`, editable solo por administradoras): la regla de `disponibilidad` verifica que la hora exista en la agenda de ese día y sucursal.
 10. **Reseñas moderadas**: las de clientas quedan pendientes hasta que una administradora las aprueba.
 
 ## Navegador y servidor (Vercel)

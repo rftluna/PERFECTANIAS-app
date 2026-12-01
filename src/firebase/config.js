@@ -1,8 +1,8 @@
 // Import the functions you need from the SDKs you need
 import { initializeApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
-import { getFirestore } from "firebase/firestore";
-import { getAuth } from "firebase/auth";
+import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
+import { connectAuthEmulator, getAuth } from "firebase/auth";
 
 // TODO: Add SDKs for Firebase products that you want to use
 // https://firebase.google.com/docs/web/setup#available-libraries
@@ -46,5 +46,12 @@ const db = getFirestore(app);
 
 //para el login
 const auth = getAuth(app);
+
+// Solo en la compu (npm run dev con VITE_USAR_EMULADORES=1): usa los emuladores locales de Firebase
+// para probar sin tocar los datos reales. Nunca se activa en el sitio publicado.
+if (import.meta.env.DEV && import.meta.env.VITE_USAR_EMULADORES === "1") {
+    connectFirestoreEmulator(db, "127.0.0.1", 8085);
+    connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+}
 
 export { db, auth };
