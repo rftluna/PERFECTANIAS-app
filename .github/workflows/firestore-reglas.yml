@@ -49,19 +49,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # La clave se usa directo para pedir el token (no hace falta la API "IAM Service Account Credentials").
       - name: Autenticarse en Google Cloud (solo reglas)
-        id: auth
         uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_REGLAS_SA }}
-          token_format: access_token
+
+      - uses: google-github-actions/setup-gcloud@v2
 
       - name: Publicar firestore.rules
         env:
-          TOKEN: ${{ steps.auth.outputs.access_token }}
           PROYECTO: perfectanias-app
         run: |
           set -euo pipefail
+          TOKEN=$(gcloud auth print-access-token)
+          echo "::add-mask::${TOKEN}"
           API="https://firebaserules.googleapis.com/v1/projects/${PROYECTO}"
 
           # 1) Crear el conjunto de reglas (Firebase lo compila: si tiene un error, falla acá)
