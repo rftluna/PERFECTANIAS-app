@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { FaMapMarkerAlt, FaShareAlt } from "react-icons/fa";
 import { useTurno } from "../../context/TurnoContext";
@@ -13,13 +13,21 @@ import "./TurnosDisponibles.css";
 const DIAS_VISIBLES = 21;
 
 // Página pública /turnos: los turnos libres de la agenda, para compartir en Instagram, WhatsApp, etc.
-// ?sucursal=casanova muestra solo esa sucursal.
+// /turnos/casanova (o ?sucursal=casanova, el formato anterior) muestra solo esa sucursal.
 export const TurnosDisponibles = () => {
-    useMetaPagina("Turnos disponibles", "Turnos libres de pestañas y cejas en Perfectanias: Isidro Casanova, Morón y Ramos Mejía. Elegí tu horario y reservá online.", "/turnos");
-
     const navigate = useNavigate();
-    const [searchParams, setSearchParams] = useSearchParams();
-    const filtro = sucursalPorId(searchParams.get("sucursal"))?.id || null;
+    const params = useParams();
+    const [searchParams] = useSearchParams();
+    const filtro = sucursalPorId(params.sucursal || searchParams.get("sucursal"))?.id || null;
+    const sucFiltro = sucursalPorId(filtro);
+
+    useMetaPagina(
+        sucFiltro ? `Turnos disponibles en ${sucFiltro.nombre}` : "Turnos disponibles",
+        sucFiltro
+            ? `Turnos libres de pestañas y cejas en Perfectanias ${sucFiltro.nombre} (${sucFiltro.direccionCorta}). Elegí tu horario y reservá online.`
+            : "Turnos libres de pestañas y cejas en Perfectanias: Isidro Casanova, Morón y Ramos Mejía. Elegí tu horario y reservá online.",
+        sucFiltro ? `/turnos/${sucFiltro.id}` : "/turnos"
+    );
 
     const { setSucursal, setFechaSeleccionada, limpiarAsignaciones, setHoraPreferida, setPaso } = useTurno();
     const { datos } = useDatosLegales();
@@ -49,12 +57,7 @@ export const TurnosDisponibles = () => {
 
     const visibles = filtro ? dias.filter((d) => d.sucursalId === filtro) : dias;
 
-    const elegirFiltro = (id) => {
-        const siguiente = new URLSearchParams(searchParams);
-        if (id) siguiente.set("sucursal", id);
-        else siguiente.delete("sucursal");
-        setSearchParams(siguiente, { replace: true });
-    };
+    const elegirFiltro = (id) => navigate(id ? `/turnos/${id}` : "/turnos", { replace: true });
 
     // Tocar un horario lleva a elegir servicios con el día, la sucursal y la hora ya elegidos.
     const reservar = (dia, hora) => {
@@ -93,6 +96,11 @@ export const TurnosDisponibles = () => {
             <header className="turnos-hero">
                 <span className="turnos-hero-marca">Perfectanias ✨</span>
                 <h1>Turnos disponibles</h1>
+                {sucFiltro && (
+                    <p className="turnos-hero-sucursal">
+                        <FaMapMarkerAlt aria-hidden="true" /> {sucFiltro.nombre} · {sucFiltro.direccionCorta}
+                    </p>
+                )}
                 <p>Pestañas y cejas · próximas {DIAS_VISIBLES / 7} semanas. Tocá un horario para reservarlo.</p>
                 <button type="button" className="turnos-compartir" onClick={compartir}>
                     <FaShareAlt aria-hidden="true" /> Compartir

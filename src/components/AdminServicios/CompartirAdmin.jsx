@@ -48,7 +48,8 @@ export const CompartirAdmin = () => {
     const [destinos, setDestinos] = useState([]);
     const [nuevoDestino, setNuevoDestino] = useState({ nombre: "", url: "" });
 
-    const link = `${window.location.origin}/turnos${sucursalId ? `?sucursal=${sucursalId}` : ""}`;
+    const linkDe = (id) => `${window.location.origin}/turnos${id ? `/${id}` : ""}`;
+    const link = linkDe(sucursalId);
     const { desde, dias: cantidadDias } = useMemo(() => calcularRango(rango), [rango]);
 
     // Turnos libres del rango elegido
@@ -279,9 +280,22 @@ export const CompartirAdmin = () => {
                             <FaCopy className="me-1" /> Copiar link
                         </button>
                     </div>
+                    <div className="mt-3 p-3 rounded-3" style={{ backgroundColor: "#fff7fa", border: "1px solid #f1e3e9" }}>
+                        <div className="small fw-semibold mb-2">🔗 Links para la bio, el sticker de Instagram o WhatsApp</div>
+                        {[{ id: "", nombre: "Todas las sucursales" }, ...SUCURSALES].map((s) => (
+                            <div key={s.id || "todas"} className="d-flex align-items-center justify-content-between gap-2 py-1">
+                                <span className="small">
+                                    <strong>{s.nombre}</strong>{" "}
+                                    <code style={{ color: "#a2627f" }}>{linkDe(s.id).replace(/^https?:\/\//, "")}</code>
+                                </span>
+                                <button type="button" className="btn btn-sm rounded-pill px-2 py-0" style={estiloBoton(false)} onClick={() => copiar(linkDe(s.id), `Link de ${s.nombre} copiado.`)} aria-label={`Copiar link de ${s.nombre}`}>
+                                    <FaCopy />
+                                </button>
+                            </div>
+                        ))}
+                    </div>
                     <small className="text-muted d-block mt-2">
-                        En el celular, <strong>Compartir…</strong> abre el menú del teléfono para elegir la app y la cuenta (Instagram, WhatsApp, Facebook…). Link para la bio o el sticker de Instagram:{" "}
-                        <code style={{ color: "#a2627f" }}>{link.replace(/^https?:\/\//, "")}</code>
+                        En el celular, <strong>Compartir…</strong> abre el menú del teléfono para elegir la app y la cuenta (Instagram, WhatsApp, Facebook…). Si elegís una sucursal, el mensaje lleva el link de esa sucursal.
                     </small>
                 </div>
             </div>

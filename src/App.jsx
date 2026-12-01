@@ -45,6 +45,7 @@ function App() {
                         <Route path="/category/:category" element={<ReservaDashboard />} />
                         {/* TURNOS LIBRES DE LA AGENDA: el link que se comparte en Instagram, WhatsApp, etc. */}
                         <Route path="/turnos" element={<TurnosDisponibles />} />
+                        <Route path="/turnos/:sucursal" element={<TurnosDisponibles />} />
 
                         {/* PÁGINAS LEGALES: términos, privacidad, cancelación y botón de arrepentimiento */}
                         <Route path="/legales/:documento" element={<PaginaLegal />} />

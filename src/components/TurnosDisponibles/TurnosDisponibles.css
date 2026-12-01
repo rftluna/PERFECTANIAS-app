@@ -40,6 +40,12 @@
     font-size: 14px;
 }
 
+.turnos-hero .turnos-hero-sucursal {
+    margin-top: 6px;
+    font-weight: 700;
+    color: #bd829d;
+}
+
 .turnos-compartir {
     margin-top: 16px;
     display: inline-flex;

@@ -2,29 +2,29 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { doc, serverTimestamp, writeBatch } from "firebase/firestore";
 import { toast } from "react-toastify";
 import { db } from "../../firebase/config";
-import { HORAS_AGENDA, SUCURSALES, cargarAgenda, cargarOcupados, diaMes, fechaLarga, hoyISO, idAgenda, lunesDe, sumarDias } from "../../utils/agenda";
+import { HORAS_AGENDA, SUCURSALES, cargarAgenda, cargarOcupados, diaMes, fechaLarga, hoyISO, idAgenda, lunesDe, sucursalPorId, sumarDias } from "../../utils/agenda";
 
 const ROSA = "#d4a3b8";
 
-// { fecha: { sucursalId, horas: [] } } de una semana, a partir de lo guardado.
+// { fecha: { sucursalId: [horas] } } de una semana. Un día puede tener horarios en varias sucursales.
 const armarSemana = (lunes, agenda) => {
     const semana = {};
     for (let i = 0; i < 7; i++) {
         const fecha = sumarDias(lunes, i);
-        const delDia = agenda.find((a) => a.fecha === fecha);
-        semana[fecha] = { sucursalId: delDia?.sucursalId || "", horas: delDia ? [...delDia.horas] : [] };
+        semana[fecha] = {};
+        agenda.filter((a) => a.fecha === fecha).forEach((a) => (semana[fecha][a.sucursalId] = [...a.horas]));
     }
     return semana;
 };
 
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const ordenSucursal = (id) => SUCURSALES.findIndex((s) => s.id === id);
 
-// Agenda semanal: por día, la sucursal y los horarios que se atienden. La web solo ofrece estos horarios.
+// Agenda semanal: por día, las sucursales y los horarios que se atienden. La web solo ofrece estos horarios.
 export const AgendaAdmin = () => {
     const [lunes, setLunes] = useState(() => lunesDe(hoyISO()));
     const [guardada, setGuardada] = useState({});
     const [semana, setSemana] = useState({});
-    const [agendaOriginal, setAgendaOriginal] = useState([]);
     const [ocupados, setOcupados] = useState(new Set());
     const [cargando, setCargando] = useState(true);
     const [guardando, setGuardando] = useState(false);
@@ -37,7 +37,6 @@ export const AgendaAdmin = () => {
         try {
             const [agenda, ocup] = await Promise.all([cargarAgenda(lunes, domingo), cargarOcupados(lunes, domingo)]);
             const s = armarSemana(lunes, agenda);
-            setAgendaOriginal(agenda);
             setGuardada(s);
             setSemana(s);
             setOcupados(ocup);
@@ -63,34 +62,36 @@ export const AgendaAdmin = () => {
 
     const reservada = (fecha, sucursalId, hora) => ocupados.has(`${fecha}_${sucursalId}_${hora}`);
 
-    const elegirSucursal = (fecha, sucursalId) => {
+    const agregarSucursal = (fecha, sucursalId) => {
+        if (!sucursalId) return;
+        setSemana((s) => ({ ...s, [fecha]: { ...s[fecha], [sucursalId]: s[fecha][sucursalId] || [] } }));
+    };
+
+    const quitarSucursal = (fecha, sucursalId) => {
+        const conReservas = (semana[fecha][sucursalId] || []).filter((h) => reservada(fecha, sucursalId, h));
+        if (conReservas.length) {
+            toast.info(`Ese día hay ${conReservas.length === 1 ? "un turno reservado" : `${conReservas.length} turnos reservados`} en ${sucursalPorId(sucursalId).nombre}. Cancelalos primero desde Reservas.`);
+            return;
+        }
         setSemana((s) => {
-            const dia = s[fecha];
-            const conReservas = dia.horas.filter((h) => reservada(fecha, dia.sucursalId, h));
-            if (dia.sucursalId && conReservas.length && sucursalId !== dia.sucursalId) {
-                toast.warning(`Ese día ya hay ${conReservas.length === 1 ? "un turno reservado" : `${conReservas.length} turnos reservados`} en la otra sucursal. Revisalo en Reservas.`);
-            }
-            return { ...s, [fecha]: { sucursalId, horas: sucursalId ? dia.horas : [] } };
+            const dia = { ...s[fecha] };
+            delete dia[sucursalId];
+            return { ...s, [fecha]: dia };
         });
     };
 
-    const alternarHora = (fecha, hora) => {
-        setSemana((s) => {
-            const dia = s[fecha];
-            if (!dia.sucursalId) return s;
-            const tiene = dia.horas.includes(hora);
-            if (tiene && reservada(fecha, dia.sucursalId, hora)) {
-                toast.info("Ese horario ya está reservado. Si querés cancelarlo, hacelo desde Reservas.");
-                return s;
-            }
-            const horas = tiene ? dia.horas.filter((h) => h !== hora) : [...dia.horas, hora].sort();
-            return { ...s, [fecha]: { ...dia, horas } };
-        });
+    const alternarHora = (fecha, sucursalId, hora) => {
+        const horas = semana[fecha][sucursalId] || [];
+        const tiene = horas.includes(hora);
+        if (tiene && reservada(fecha, sucursalId, hora)) {
+            toast.info("Ese horario ya está reservado. Si querés cancelarlo, hacelo desde Reservas.");
+            return;
+        }
+        const nuevas = tiene ? horas.filter((h) => h !== hora) : [...horas, hora].sort();
+        setSemana((s) => ({ ...s, [fecha]: { ...s[fecha], [sucursalId]: nuevas } }));
     };
 
-    const limpiarDia = (fecha) => setSemana((s) => ({ ...s, [fecha]: { sucursalId: s[fecha].sucursalId, horas: s[fecha].horas.filter((h) => reservada(fecha, s[fecha].sucursalId, h)) } }));
-
-    // Copia la semana anterior (mismo día de la semana, misma sucursal y horarios).
+    // Copia la semana anterior (mismo día de la semana, mismas sucursales y horarios).
     const copiarSemanaAnterior = async () => {
         try {
             const lunesAnterior = sumarDias(lunes, -7);
@@ -103,7 +104,7 @@ export const AgendaAdmin = () => {
                 const nueva = { ...s };
                 anterior.forEach((a) => {
                     const fecha = sumarDias(a.fecha, 7);
-                    if (fecha >= hoy && nueva[fecha]) nueva[fecha] = { sucursalId: a.sucursalId, horas: [...a.horas] };
+                    if (fecha >= hoy && nueva[fecha]) nueva[fecha] = { ...nueva[fecha], [a.sucursalId]: [...a.horas] };
                 });
                 return nueva;
             });
@@ -119,13 +120,15 @@ export const AgendaAdmin = () => {
             const batch = writeBatch(db);
             Object.entries(semana).forEach(([fecha, dia]) => {
                 if (fecha < hoy) return;
-                // Si cambió la sucursal (o se vació el día), se borra lo que había guardado.
-                agendaOriginal
-                    .filter((a) => a.fecha === fecha && (a.sucursalId !== dia.sucursalId || dia.horas.length === 0))
-                    .forEach((a) => batch.delete(doc(db, "agenda", idAgenda(fecha, a.sucursalId))));
-                if (dia.sucursalId && dia.horas.length > 0) {
-                    batch.set(doc(db, "agenda", idAgenda(fecha, dia.sucursalId)), { fecha, sucursalId: dia.sucursalId, horas: [...dia.horas].sort(), actualizadoEn: serverTimestamp() });
-                }
+                // Lo que estaba guardado y ya no tiene horarios se borra.
+                Object.keys(guardada[fecha] || {}).forEach((suc) => {
+                    if (!dia[suc] || dia[suc].length === 0) batch.delete(doc(db, "agenda", idAgenda(fecha, suc)));
+                });
+                Object.entries(dia).forEach(([suc, horas]) => {
+                    if (horas.length > 0 && !igual(horas, guardada[fecha]?.[suc])) {
+                        batch.set(doc(db, "agenda", idAgenda(fecha, suc)), { fecha, sucursalId: suc, horas: [...horas].sort(), actualizadoEn: serverTimestamp() });
+                    }
+                });
             });
             await batch.commit();
             toast.success("Agenda guardada. Ya se ve en la web.");
@@ -138,14 +141,24 @@ export const AgendaAdmin = () => {
         }
     };
 
-    const totalLibres = Object.entries(semana).reduce((acc, [fecha, d]) => acc + (fecha >= hoy ? d.horas.filter((h) => !reservada(fecha, d.sucursalId, h)).length : 0), 0);
+    const libresPorSucursal = useMemo(() => {
+        const totales = {};
+        Object.entries(semana).forEach(([fecha, dia]) => {
+            if (fecha < hoy) return;
+            Object.entries(dia).forEach(([suc, horas]) => {
+                totales[suc] = (totales[suc] || 0) + horas.filter((h) => !reservada(fecha, suc, h)).length;
+            });
+        });
+        return totales;
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- depende de la semana y de los ocupados
+    }, [semana, ocupados, hoy]);
 
     return (
         <div className="card p-4 shadow-sm border rounded-4 bg-white">
             <div className="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
                 <div>
                     <h5 className="fw-bold mb-1">📅 Agenda de turnos</h5>
-                    <p className="text-muted small mb-0">Elegí, por día, la sucursal y los horarios que atendés. La web solo ofrece estos horarios (menos los que ya se reservaron).</p>
+                    <p className="text-muted small mb-0">Elegí, por día, en qué sucursales se atiende y qué horarios. Un día puede tener turnos en más de una sucursal. La web solo ofrece estos horarios (menos los que ya se reservaron).</p>
                 </div>
                 <div className="d-flex align-items-center gap-2 flex-wrap">
                     <button type="button" className="btn btn-sm btn-outline-secondary rounded-pill" onClick={() => cambiarSemana(-7)} aria-label="Semana anterior">
@@ -164,7 +177,14 @@ export const AgendaAdmin = () => {
                 <strong>
                     Semana del {diaMes(lunes)} al {diaMes(domingo)}
                 </strong>
-                <span className="small text-muted">{totalLibres} turnos libres</span>
+                <span className="small text-muted">
+                    {Object.keys(libresPorSucursal).length === 0
+                        ? "Sin turnos abiertos"
+                        : Object.entries(libresPorSucursal)
+                              .sort(([a], [b]) => ordenSucursal(a) - ordenSucursal(b))
+                              .map(([suc, n]) => `${sucursalPorId(suc)?.nombre}: ${n} libres`)
+                              .join(" · ")}
+                </span>
                 <button type="button" className="btn btn-sm btn-link p-0" style={{ color: "#bd829d" }} onClick={copiarSemanaAnterior} disabled={cargando}>
                     Copiar la semana anterior
                 </button>
@@ -176,61 +196,76 @@ export const AgendaAdmin = () => {
                 <div className="d-flex flex-column gap-3">
                     {Object.entries(semana).map(([fecha, dia]) => {
                         const pasado = fecha < hoy;
+                        const sucursalesDelDia = Object.keys(dia).sort((a, b) => ordenSucursal(a) - ordenSucursal(b));
+                        const disponibles = SUCURSALES.filter((s) => !dia[s.id]);
                         return (
-                            <div key={fecha} className="p-3 border rounded-3" style={{ opacity: pasado ? 0.55 : 1, borderColor: dia.horas.length ? "#ead1dc" : undefined }}>
+                            <div key={fecha} className="p-3 border rounded-3 agenda-dia" style={{ opacity: pasado ? 0.55 : 1, borderColor: sucursalesDelDia.length ? "#ead1dc" : undefined }}>
                                 <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
                                     <strong>
                                         {fechaLarga(fecha)} {fecha === hoy && <span className="badge rounded-pill ms-1" style={{ backgroundColor: ROSA }}>Hoy</span>}
                                     </strong>
-                                    <div className="d-flex align-items-center gap-2">
-                                        <select className="form-select form-select-sm" style={{ width: "auto" }} value={dia.sucursalId} onChange={(e) => elegirSucursal(fecha, e.target.value)} disabled={pasado} aria-label={`Sucursal del ${fechaLarga(fecha)}`}>
-                                            <option value="">Sin turnos</option>
-                                            {SUCURSALES.map((s) => (
+                                    {!pasado && disponibles.length > 0 && (
+                                        <select className="form-select form-select-sm" style={{ width: "auto" }} value="" onChange={(e) => agregarSucursal(fecha, e.target.value)} aria-label={`Agregar sucursal el ${fechaLarga(fecha)}`}>
+                                            <option value="">{sucursalesDelDia.length ? "+ Otra sucursal" : "+ Abrir turnos en…"}</option>
+                                            {disponibles.map((s) => (
                                                 <option key={s.id} value={s.id}>
                                                     {s.nombre}
                                                 </option>
                                             ))}
                                         </select>
-                                        {dia.horas.length > 0 && !pasado && (
-                                            <button type="button" className="btn btn-sm btn-link p-0 text-muted" onClick={() => limpiarDia(fecha)}>
-                                                Limpiar
-                                            </button>
-                                        )}
-                                    </div>
+                                    )}
                                 </div>
 
-                                {dia.sucursalId && !pasado ? (
-                                    <div className="d-flex flex-wrap gap-1">
-                                        {HORAS_AGENDA.map((h) => {
-                                            const abierta = dia.horas.includes(h);
-                                            const conReserva = abierta && reservada(fecha, dia.sucursalId, h);
-                                            return (
-                                                <button
-                                                    key={h}
-                                                    type="button"
-                                                    onClick={() => alternarHora(fecha, h)}
-                                                    aria-pressed={abierta}
-                                                    title={conReserva ? "Reservado" : abierta ? "Abierto (tocá para cerrar)" : "Cerrado (tocá para abrir)"}
-                                                    className="btn btn-sm"
-                                                    style={{
-                                                        minWidth: "58px",
-                                                        fontSize: "12px",
-                                                        fontWeight: 700,
-                                                        borderRadius: "8px",
-                                                        backgroundColor: conReserva ? "#f3e6ec" : abierta ? ROSA : "#ffffff",
-                                                        color: conReserva ? "#a2627f" : abierta ? "#ffffff" : "#b9a9b1",
-                                                        border: `1px solid ${abierta ? ROSA : "#eee3e8"}`
-                                                    }}
-                                                >
-                                                    {conReserva ? `🔒 ${h}` : h}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                ) : (
-                                    !pasado && <small className="text-muted">Elegí una sucursal para abrir horarios.</small>
-                                )}
-                                {pasado && dia.horas.length > 0 && <small className="text-muted">{dia.horas.join(" · ")}</small>}
+                                {sucursalesDelDia.length === 0 && <small className="text-muted">{pasado ? "Sin turnos." : "Sin turnos este día."}</small>}
+
+                                {sucursalesDelDia.map((suc) => {
+                                    const horas = dia[suc];
+                                    return (
+                                        <div key={suc} className="mt-2 p-2 rounded-3" style={{ backgroundColor: "#fffafc", border: "1px solid #f6e9ef" }} data-sucursal={suc}>
+                                            <div className="d-flex justify-content-between align-items-center mb-2">
+                                                <span className="fw-semibold small" style={{ color: "#a2627f" }}>
+                                                    📍 {sucursalPorId(suc)?.nombre} · {horas.length} {horas.length === 1 ? "horario" : "horarios"}
+                                                </span>
+                                                {!pasado && (
+                                                    <button type="button" className="btn btn-sm btn-link p-0 text-muted" onClick={() => quitarSucursal(fecha, suc)}>
+                                                        Quitar
+                                                    </button>
+                                                )}
+                                            </div>
+                                            {pasado ? (
+                                                <small className="text-muted">{horas.join(" · ")}</small>
+                                            ) : (
+                                                <div className="d-flex flex-wrap gap-1">
+                                                    {HORAS_AGENDA.map((h) => {
+                                                        const abierta = horas.includes(h);
+                                                        const conReserva = abierta && reservada(fecha, suc, h);
+                                                        return (
+                                                            <button
+                                                                key={h}
+                                                                type="button"
+                                                                onClick={() => alternarHora(fecha, suc, h)}
+                                                                aria-pressed={abierta}
+                                                                title={conReserva ? "Reservado" : abierta ? "Abierto (tocá para cerrar)" : "Cerrado (tocá para abrir)"}
+                                                                className="btn btn-sm"
+                                                                style={{
+                                                                    minWidth: "58px",
+                                                                    fontSize: "12px",
+                                                                    fontWeight: 700,
+                                                                    borderRadius: "8px",
+                                                                    backgroundColor: conReserva ? "#f3e6ec" : abierta ? ROSA : "#ffffff",
+                                                                    color: conReserva ? "#a2627f" : abierta ? "#ffffff" : "#b9a9b1",
+                                                                    border: `1px solid ${abierta ? ROSA : "#eee3e8"}`
+                                                                }}
+                                                            >
+                                                                {conReserva ? `🔒 ${h}` : h}
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })}
                             </div>
                         );
                     })}
