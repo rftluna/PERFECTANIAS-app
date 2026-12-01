@@ -4,16 +4,49 @@ import { collection, query, where, getDocs } from "firebase/firestore";
 import { db } from "../../firebase/config";
 import { Row, Col, Button, Form, Spinner } from "react-bootstrap";
 import { FaRegCalendarAlt, FaRegClock } from "react-icons/fa";
+import { cargarAgenda, fechaLarga, hoyISO, sumarDias } from "../../utils/agenda";
+
+// Cuántos días hacia adelante se buscan en la agenda.
+const DIAS_AGENDA = 60;
 
 export const CalendarioTurnos = () => {
-    const { sucursal, serviciosSeleccionados, fechaSeleccionada, setFechaSeleccionada, asignacionesPorHora, asignarServicioAHora, limpiarAsignaciones, setPaso } = useTurno();
+    const { sucursal, serviciosSeleccionados, horaPreferida, setHoraPreferida, fechaSeleccionada, setFechaSeleccionada, asignacionesPorHora, asignarServicioAHora, limpiarAsignaciones, setPaso } = useTurno();
 
     const [horasOcupadas, setHorasOcupadas] = useState({});
     const [loadingHorarios, setLoadingHorarios] = useState(false);
     const [errorHorarios, setErrorHorarios] = useState(false);
     const [intentoConsulta, setIntentoConsulta] = useState(0);
 
-    const horariosDisponibles = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00"];
+    // Agenda de esta sucursal (días y horarios que abrió Iara en /admin → Agenda).
+    const [agendaSucursal, setAgendaSucursal] = useState([]);
+    const [cargandoAgenda, setCargandoAgenda] = useState(true);
+    const [errorAgenda, setErrorAgenda] = useState(false);
+
+    useEffect(() => {
+        if (!sucursal?.id) return;
+        let cancelado = false;
+        const desde = hoyISO();
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de la agenda al elegir sucursal
+        setCargandoAgenda(true);
+        setErrorAgenda(false);
+        cargarAgenda(desde, sumarDias(desde, DIAS_AGENDA))
+            .then((agenda) => {
+                if (!cancelado) setAgendaSucursal(agenda.filter((a) => a.sucursalId === sucursal.id).sort((x, y) => x.fecha.localeCompare(y.fecha)));
+            })
+            .catch((error) => {
+                console.error("Error cargando la agenda:", error);
+                if (!cancelado) setErrorAgenda(true);
+            })
+            .finally(() => {
+                if (!cancelado) setCargandoAgenda(false);
+            });
+        return () => {
+            cancelado = true;
+        };
+    }, [sucursal?.id, intentoConsulta]);
+
+    // Horarios abiertos el día elegido (vacío si ese día no se atiende en esta sucursal).
+    const horariosDisponibles = useMemo(() => agendaSucursal.find((a) => a.fecha === fechaSeleccionada)?.horas || [], [agendaSucursal, fechaSeleccionada]);
 
     // Fecha local para evitar problemas con UTC.
     const obtenerFechaLocal = () => {
@@ -34,7 +67,6 @@ export const CalendarioTurnos = () => {
         const inicioTurno = new Date();
         inicioTurno.setHours(hh, mm, 0, 0);
 
-        // eslint-disable-next-line react-hooks/purity -- la hora actual define qué turnos ya pasaron
         return inicioTurno.getTime() - Date.now() < 60 * 60 * 1000;
     };
 
@@ -137,6 +169,29 @@ export const CalendarioTurnos = () => {
         });
     };
 
+    // Si la clienta llegó tocando un horario en /turnos, se lo dejamos asignado (si sigue libre).
+    useEffect(() => {
+        if (!horaPreferida || loadingHorarios || cargandoAgenda || itemsParaAgendar.length !== 1) return;
+        const item = itemsParaAgendar[0];
+        const libre = horariosDisponibles.includes(horaPreferida) && !horasOcupadas[horaPreferida] && !esHorarioPasado(fechaSeleccionada, horaPreferida);
+        if (libre && !obtenerHoraAsignadaAItem(item.slotKey)) {
+            asignarServicioAHora(horaPreferida, { ...item.servicioOriginal, slotKey: item.slotKey });
+        }
+        setHoraPreferida("");
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- se evalúa una vez, cuando terminan de cargar los horarios
+    }, [horaPreferida, loadingHorarios, cargandoAgenda, horariosDisponibles]);
+
+    // Cambia el día elegido y libera los horarios que se habían asignado.
+    const cambiarFecha = (nuevaFecha) => {
+        // Evita que se escriba a mano una fecha pasada.
+        if (nuevaFecha && nuevaFecha < obtenerFechaLocal()) return;
+        setFechaSeleccionada(nuevaFecha);
+        setHoraPreferida("");
+        limpiarAsignaciones();
+        setHorasOcupadas({});
+        setErrorHorarios(false);
+    };
+
     // Verifica que todos los servicios tengan horario.
     const todosTienenHorario = Boolean(fechaSeleccionada) && itemsParaAgendar.length > 0 && itemsParaAgendar.every((item) => Boolean(obtenerHoraAsignadaAItem(item.slotKey)));
 
@@ -155,28 +210,52 @@ export const CalendarioTurnos = () => {
                             Selecciona la Fecha:
                         </Form.Label>
 
+                        {/* Días con turnos en esta sucursal */}
+                        {cargandoAgenda ? (
+                            <small className="text-muted d-block mb-3">Buscando días disponibles...</small>
+                        ) : errorAgenda ? (
+                            <div className="alert alert-danger small py-2" role="alert">
+                                No pudimos cargar los días disponibles.{" "}
+                                <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={() => setIntentoConsulta((prev) => prev + 1)}>
+                                    Reintentar
+                                </button>
+                            </div>
+                        ) : agendaSucursal.length === 0 ? (
+                            <div className="alert small py-2 mb-3" style={{ backgroundColor: "#fff0f5", color: "#a2627f", border: "1px solid #f1e3e9" }}>
+                                Por ahora no hay turnos abiertos en {sucursal?.nombre}. Probá con otra sucursal o escribinos por WhatsApp.
+                            </div>
+                        ) : (
+                            <div className="mb-3">
+                                <small className="text-muted d-block mb-2">Días con turnos en {sucursal?.nombre}:</small>
+                                <div className="d-flex flex-wrap gap-2">
+                                    {agendaSucursal.map((a) => (
+                                        <button
+                                            key={a.fecha}
+                                            type="button"
+                                            onClick={() => cambiarFecha(a.fecha)}
+                                            aria-pressed={fechaSeleccionada === a.fecha}
+                                            className="btn btn-sm rounded-pill fw-semibold"
+                                            style={{
+                                                backgroundColor: fechaSeleccionada === a.fecha ? "#d4a3b8" : "#fff0f5",
+                                                color: fechaSeleccionada === a.fecha ? "#ffffff" : "#c47d9d",
+                                                border: `1px solid ${fechaSeleccionada === a.fecha ? "#d4a3b8" : "#ead1dc"}`,
+                                                fontSize: "12px"
+                                            }}
+                                        >
+                                            {fechaLarga(a.fecha)}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
                         <Form.Control
                             type="date"
                             value={fechaSeleccionada}
-                            onChange={(e) => {
-                                const nuevaFecha = e.target.value;
-
-                                // Evita que se escriba a mano una fecha pasada.
-                                if (nuevaFecha && nuevaFecha < obtenerFechaLocal()) {
-                                    return;
-                                }
-
-                                setFechaSeleccionada(nuevaFecha);
-
-                                // Liberamos las asignaciones del día anterior.
-                                limpiarAsignaciones();
-
-                                // Reiniciamos el estado de la consulta.
-                                setHorasOcupadas({});
-                                setErrorHorarios(false);
-                            }}
+                            onChange={(e) => cambiarFecha(e.target.value)}
                             min={obtenerFechaLocal()}
                             className="border-rosa-suave"
+                            aria-label="Fecha del turno"
                         />
                     </div>
                 </Col>
@@ -187,7 +266,7 @@ export const CalendarioTurnos = () => {
                         <div className="p-3 border rounded-3 bg-white shadow-sm">
                             <Form.Label className="fw-bold d-flex align-items-center gap-2 mb-3" style={{ color: "#d4a3b8" }}>
                                 <FaRegClock />
-                                Un servicio por hora para el {fechaSeleccionada}:
+                                Un servicio por horario para el {fechaLarga(fechaSeleccionada)}:
                             </Form.Label>
 
                             {/* Cargando disponibilidad */}
@@ -205,6 +284,11 @@ export const CalendarioTurnos = () => {
                                     <Button size="sm" variant="outline-danger" onClick={() => setIntentoConsulta((prev) => prev + 1)}>
                                         Reintentar consulta
                                     </Button>
+                                </div>
+                            ) : horariosDisponibles.length === 0 ? (
+                                /* Ese día no se atiende en esta sucursal */
+                                <div className="text-center small p-3 rounded-3" style={{ backgroundColor: "#fff0f5", color: "#a2627f" }}>
+                                    No hay turnos el {fechaSeleccionada} en {sucursal?.nombre}. Elegí uno de los días disponibles.
                                 </div>
                             ) : (
                                 /* Horarios disponibles */

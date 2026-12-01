@@ -1,0 +1,214 @@
+/* ==========================================
+   PERFECTANIAS - TURNOS DISPONIBLES (/turnos)
+========================================== */
+.turnos-pagina {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 28px 16px 48px;
+}
+
+.turnos-hero {
+    position: relative;
+    text-align: center;
+    padding: 34px 20px 28px;
+    margin-bottom: 20px;
+    border-radius: 24px;
+    background: linear-gradient(135deg, #fff7fa 0%, #f6dbe6 100%);
+    border: 1px solid #f1e3e9;
+}
+
+.turnos-hero-marca {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #bd829d;
+    margin-bottom: 6px;
+}
+
+.turnos-hero h1 {
+    font-size: clamp(26px, 5vw, 36px);
+    font-weight: 800;
+    color: #2c282c;
+    margin: 0;
+}
+
+.turnos-hero p {
+    margin: 8px 0 0;
+    color: #987587;
+    font-size: 14px;
+}
+
+.turnos-hero .turnos-hero-sucursal {
+    margin-top: 6px;
+    font-weight: 700;
+    color: #bd829d;
+}
+
+.turnos-compartir {
+    margin-top: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid #ead1dc;
+    background: #ffffff;
+    color: #bd829d;
+    border-radius: 999px;
+    padding: 8px 18px;
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.turnos-compartir:hover {
+    background: #fff0f5;
+}
+
+.turnos-filtros {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.turnos-filtro {
+    display: inline-block;
+    border: 1px solid #ead1dc;
+    background: #fff7fa;
+    color: #bd829d;
+    padding: 7px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.2s ease;
+}
+
+.turnos-filtro:hover {
+    background: #f4e0e9;
+    color: #bd829d;
+}
+
+.turnos-filtro.activo {
+    background: #d4a3b8;
+    border-color: #d4a3b8;
+    color: #ffffff;
+}
+
+.turnos-lista {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+}
+
+.turnos-dia {
+    background: #ffffff;
+    border: 1px solid #f1e3e9;
+    border-radius: 18px;
+    padding: 18px 20px;
+    box-shadow: 0 4px 14px rgba(196, 125, 157, 0.08);
+}
+
+.turnos-dia-cargando {
+    min-height: 150px;
+    background: linear-gradient(90deg, #f6edf1 25%, #fdf7fa 50%, #f6edf1 75%);
+    background-size: 200% 100%;
+    animation: turnos-brillo 1.3s ease-in-out infinite;
+}
+
+@keyframes turnos-brillo {
+    from {
+        background-position: 200% 0;
+    }
+    to {
+        background-position: -200% 0;
+    }
+}
+
+.turnos-dia-cabecera {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.turnos-dia-cabecera h2 {
+    font-size: 18px;
+    font-weight: 800;
+    color: #2c282c;
+    margin: 0;
+}
+
+.turnos-sucursal {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    color: #ffffff;
+    background: #d4a3b8;
+    border-radius: 999px;
+    padding: 3px 10px;
+    white-space: nowrap;
+}
+
+.turnos-direccion {
+    margin: 6px 0 12px;
+    font-size: 12px;
+    color: #987587;
+}
+
+.turnos-horas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.turnos-hora {
+    border: 1px solid #ead1dc;
+    background: #fff0f5;
+    color: #c47d9d;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-weight: 700;
+    min-width: 64px;
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.turnos-hora:hover {
+    background: #d4a3b8;
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+.turnos-vacio {
+    text-align: center;
+    padding: 40px 20px;
+    background: #fff7fa;
+    border: 1px solid #f1e3e9;
+    border-radius: 18px;
+    color: #987587;
+}
+
+.turnos-vacio span {
+    font-size: 34px;
+}
+
+.turnos-hora:focus-visible,
+.turnos-filtro:focus-visible,
+.turnos-compartir:focus-visible {
+    outline: 2px solid #d4a3b8;
+    outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+    .turnos-lista {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .turnos-dia-cargando {
+        animation: none;
+    }
+}

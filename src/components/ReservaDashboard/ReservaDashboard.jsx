@@ -36,12 +36,6 @@ const PAGINAS = {
         tituloPagina: "Uñas",
         descripcion: "Servicios de uñas en Perfectanias. Reservá tu turno online.",
         ruta: "/category/unas"
-    },
-    turnos: {
-        seccion: null,
-        tituloPagina: "Mis turnos",
-        descripcion: "Consultá y administrá tus turnos en Perfectanias.",
-        ruta: "/turnos"
     }
 };
 
@@ -64,7 +58,7 @@ export const ReservaDashboard = () => {
     const esSeccionUnas = seccionActual === "unas";
     // Uñas queda en "Próximamente" hasta que se cargue al menos un servicio de esa sección desde el panel.
     const hayServiciosUnas = servicios.some((s) => seccionDe(s) === "unas");
-    const seccionProximamente = seccionActual === "turnos" || (esSeccionUnas && !cargandoServicios && !hayServiciosUnas);
+    const seccionProximamente = (esSeccionUnas && !cargandoServicios && !hayServiciosUnas);
     const mostrarModalSucursal = !seccionProximamente;
 
     const cantidadTotalServicios = serviciosSeleccionados.reduce((acc, s) => acc + Math.max(1, Number(s.cantidad || 1)), 0);

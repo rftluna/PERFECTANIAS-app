@@ -26,6 +26,8 @@ export const TurnoProvider = ({ children }) => {
     const [serviciosSeleccionados, setServiciosSeleccionados] = useState([]);
     const [fechaSeleccionada, setFechaSeleccionada] = useState("");
     const [horaSeleccionada, setHoraSeleccionada] = useState("");
+    // Horario que la clienta tocó en /turnos: se asigna solo en el calendario si está libre.
+    const [horaPreferida, setHoraPreferida] = useState("");
     const [asignacionesPorHora, setAsignacionesPorHora] = useState({});
     const [formaPago, setFormaPago] = useState("Transferencia bancaria");
 
@@ -509,6 +511,8 @@ export const TurnoProvider = ({ children }) => {
 
             setFechaSeleccionada("");
 
+            setHoraPreferida("");
+
             setHoraSeleccionada("");
 
             setAsignacionesPorHora({});
@@ -558,6 +562,9 @@ export const TurnoProvider = ({ children }) => {
 
                 fechaSeleccionada,
                 setFechaSeleccionada,
+
+                horaPreferida,
+                setHoraPreferida,
 
                 horaSeleccionada,
                 setHoraSeleccionada,

@@ -93,7 +93,24 @@ service cloud.firestore {
         && fechaValida(d.fecha)
         && horaValida(d.hora)
         && textoValido(d.sucursalId, 60)
-        && slotId == d.fecha + '_' + d.sucursalId + '_' + d.hora.replace(':', '');
+        && slotId == d.fecha + '_' + d.sucursalId + '_' + d.hora.replace(':', '')
+        && horarioAbiertoEnAgenda(d);
+    }
+
+    // El horario tiene que estar abierto en la agenda de ese día y sucursal (/admin → Agenda).
+    function horarioAbiertoEnAgenda(d) {
+      let ruta = /databases/$(database)/documents/agenda/$(d.fecha + '_' + d.sucursalId);
+      return exists(ruta) && d.hora in get(ruta).data.horas;
+    }
+
+    // Un día de agenda: fecha, sucursal y horarios abiertos (ID = fecha_sucursal).
+    function agendaValida(agendaId, d) {
+      return d.keys().hasOnly(['fecha', 'sucursalId', 'horas', 'actualizadoEn'])
+        && d.keys().hasAll(['fecha', 'sucursalId', 'horas'])
+        && fechaValida(d.fecha)
+        && d.sucursalId in ['casanova', 'moron', 'ramos']
+        && agendaId == d.fecha + '_' + d.sucursalId
+        && d.horas is list && d.horas.size() > 0 && d.horas.size() <= 30;
     }
 
     // ---------- COLECCIONES ----------
@@ -118,6 +135,13 @@ service cloud.firestore {
       allow read: if true;
       allow create: if horarioValido(slotId, request.resource.data);
       allow update, delete: if esAdmin();
+    }
+
+    // Agenda de turnos: la ve todo el mundo (para mostrar los turnos libres), la edita solo la administradora.
+    match /agenda/{agendaId} {
+      allow read: if true;
+      allow create, update: if esAdmin() && agendaValida(agendaId, request.resource.data);
+      allow delete: if esAdmin();
     }
 
     // Configuración pública de la web (por ahora: puntaje y links de reseñas de Google).

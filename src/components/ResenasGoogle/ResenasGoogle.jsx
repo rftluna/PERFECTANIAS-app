@@ -114,7 +114,7 @@ const FormularioResena = ({ onVolver }) => {
 
     return (
         <form className="resena-form" onSubmit={handleSubmit}>
-            <CampoTrampa id="resena-sitio-web" value={trampa} onChange={setTrampa} />
+            <CampoTrampa id="resena-ctrl-hp" value={trampa} onChange={setTrampa} />
             <h3>Dejá tu opinión</h3>
 
             <div className="resena-estrellas-elegir" role="radiogroup" aria-label="Puntaje" onMouseLeave={() => setHover(0)}>
