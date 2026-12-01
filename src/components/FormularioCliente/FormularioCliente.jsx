@@ -46,7 +46,7 @@ export const FormularioCliente = () => {
             </h4>
 
             <Form onSubmit={procesarConfirmacion} className="p-4 border rounded-3 bg-white shadow-sm position-relative">
-                <CampoTrampa id="reserva-sitio-web" value={trampa} onChange={setTrampa} />
+                <CampoTrampa id="reserva-ctrl-hp" value={trampa} onChange={setTrampa} />
                 <Row className="g-3">
                     <Col sm={6} xs={12}>
                         <Form.Group>
