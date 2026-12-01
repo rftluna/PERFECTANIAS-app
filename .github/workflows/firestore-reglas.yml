@@ -1,0 +1,81 @@
+# Reglas de Firestore: se prueban en cada PR que las cambie y, al mergear a main,
+# se publican solas en Firebase (ya no hay que pegarlas a mano en la consola).
+#
+# Necesita el secreto FIREBASE_REGLAS_SA (GitHub → Settings → Secrets and variables → Actions):
+# la clave JSON de una cuenta de servicio con un único rol, "Administrador de reglas de Firebase"
+# (roles/firebaserules.admin). Esa cuenta no puede leer ni tocar datos, solo las reglas.
+# Para publicar a mano: GitHub → Actions → "Reglas de Firestore" → Run workflow.
+name: Reglas de Firestore
+
+on:
+  pull_request:
+    paths: ["firestore.rules", "tests/reglas.test.mjs", ".github/workflows/firestore-reglas.yml"]
+  push:
+    branches: [main]
+    paths: ["firestore.rules", "tests/reglas.test.mjs", ".github/workflows/firestore-reglas.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Nunca dos publicaciones a la vez
+concurrency:
+  group: firestore-reglas-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Probar las reglas en el emulador
+        run: npm run test:reglas
+
+  publicar:
+    needs: probar
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Autenticarse en Google Cloud (solo reglas)
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_REGLAS_SA }}
+          token_format: access_token
+
+      - name: Publicar firestore.rules
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+          PROYECTO: perfectanias-app
+        run: |
+          set -euo pipefail
+          API="https://firebaserules.googleapis.com/v1/projects/${PROYECTO}"
+
+          # 1) Crear el conjunto de reglas (Firebase lo compila: si tiene un error, falla acá)
+          jq -n --rawfile reglas firestore.rules \
+            '{source: {files: [{name: "firestore.rules", content: $reglas}]}}' > ruleset.json
+          RESPUESTA=$(curl -sS --fail-with-body -X POST "${API}/rulesets" \
+            -H "Authorization: Bearer ${TOKEN}" -H "Content-Type: application/json" \
+            --data @ruleset.json)
+          RULESET=$(echo "${RESPUESTA}" | jq -r '.name')
+          echo "Reglas compiladas: ${RULESET}"
+
+          # 2) Activarlo para la base de datos de Firestore
+          jq -n --arg nombre "projects/${PROYECTO}/releases/cloud.firestore" --arg ruleset "${RULESET}" \
+            '{release: {name: $nombre, rulesetName: $ruleset}}' > release.json
+          curl -sS --fail-with-body -X PATCH "${API}/releases/cloud.firestore" \
+            -H "Authorization: Bearer ${TOKEN}" -H "Content-Type: application/json" \
+            --data @release.json | jq -r '"Publicadas: " + .rulesetName + " (" + .updateTime + ")"'

@@ -29,6 +29,7 @@ documentada que pide una auditoría.
 15. **Dependencias sin vulnerabilidades** (`npm audit`: 0) y **Dependabot** semanal con grupos.
 16. **Scripts de instalación aprobados uno por uno** (`allowScripts` en package.json, npm 12+).
 17. **CI** (`.github/workflows/ci.yml`): lint, build y `npm audit` en cada PR.
+17b. **Reglas de Firestore versionadas y probadas** (`.github/workflows/firestore-reglas.yml`): 39 pruebas en el emulador en cada PR que las cambie y publicación automática al mergear a `main`, con una cuenta de servicio que solo tiene el rol *Administrador de reglas de Firebase* (secreto `FIREBASE_REGLAS_SA`).
 18. **Escaneo semanal OWASP ZAP** (`.github/workflows/zap.yml`) del sitio publicado.
 
 ## Privacidad (ISO 27701 · Ley 25.326)

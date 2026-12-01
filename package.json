@@ -7,7 +7,8 @@
         "dev": "vite",
         "build": "vite build",
         "lint": "eslint .",
-        "preview": "vite preview"
+        "preview": "vite preview",
+        "test:reglas": "npx --yes firebase-tools@13 emulators:exec --only firestore --project demo-perfectanias \"node tests/reglas.test.mjs\""
     },
     "dependencies": {
         "@emailjs/browser": "^5.0.3",
@@ -22,6 +23,7 @@
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",
+        "@firebase/rules-unit-testing": "^5.0.2",
         "@types/react": "^18.3.3",
         "@types/react-dom": "^18.3.0",
         "@vitejs/plugin-react": "^5.2.0",
