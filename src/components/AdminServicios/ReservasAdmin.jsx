@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { collection, getDocs, doc, writeBatch } from "firebase/firestore";
+import { collection, getDocs, doc, writeBatch, query, where, orderBy, limit } from "firebase/firestore";
 import { db } from "../../firebase/config";
 import { toast } from "react-toastify";
+import { mensajeError } from "../../utils/mensajeError";
 
 const ROSA = "#d4a3b8";
 const ROSA_OSCURO = "#c47d9d";
@@ -59,6 +60,9 @@ const linkWhatsApp = (telefono) => {
     return `https://wa.me/${numero}`;
 };
 
+// Cuántas reservas pasadas se muestran como máximo (las más recientes).
+const LIMITE_PASADAS = 200;
+
 export const ReservasAdmin = () => {
     const [reservas, setReservas] = useState([]);
     const [cargando, setCargando] = useState(false);
@@ -66,10 +70,17 @@ export const ReservasAdmin = () => {
     const [verPasadas, setVerPasadas] = useState(false);
     const [filtroSucursal, setFiltroSucursal] = useState("todas");
 
-    const cargarReservas = async () => {
+    // Solo se traen las reservas que se van a mostrar: las próximas, o las últimas 200 pasadas.
+    // Así el panel no descarga todo el historial cada vez que se abre.
+    const cargarReservas = async (pasadas = verPasadas) => {
         setCargando(true);
         try {
-            const snap = await getDocs(collection(db, "reservas"));
+            const hoy = obtenerFechaLocal();
+            const reservasRef = collection(db, "reservas");
+            const consulta = pasadas
+                ? query(reservasRef, where("fecha", "<", hoy), orderBy("fecha", "desc"), limit(LIMITE_PASADAS))
+                : query(reservasRef, where("fecha", ">=", hoy));
+            const snap = await getDocs(consulta);
             setReservas(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
         } catch (err) {
             console.error(err);
@@ -80,9 +91,10 @@ export const ReservasAdmin = () => {
     };
 
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial de datos
-        cargarReservas();
-    }, []);
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de datos al cambiar de vista
+        cargarReservas(verPasadas);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- solo recarga al pasar de próximas a pasadas
+    }, [verPasadas]);
 
     const sucursales = useMemo(() => {
         const mapa = {};
@@ -148,7 +160,7 @@ export const ReservasAdmin = () => {
             toast.success("Turno cancelado y horarios liberados.");
         } catch (err) {
             console.error(err);
-            toast.error("No se pudo cancelar el turno: " + err.message);
+            toast.error("No se pudo cancelar el turno. " + mensajeError(err));
         } finally {
             setCancelandoId(null);
         }
@@ -187,7 +199,7 @@ export const ReservasAdmin = () => {
                         </select>
                     )}
 
-                    <button type="button" className="btn btn-sm btn-outline-secondary rounded-pill px-3" onClick={cargarReservas} disabled={cargando}>
+                    <button type="button" className="btn btn-sm btn-outline-secondary rounded-pill px-3" onClick={() => cargarReservas()} disabled={cargando}>
                         {cargando ? "Actualizando..." : "Actualizar"}
                     </button>
                 </div>

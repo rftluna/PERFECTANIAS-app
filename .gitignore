@@ -23,3 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 .env
+# Dependencias de la copia de seguridad (las instala el workflow)
+.copia-deps
+scripts/node_modules
