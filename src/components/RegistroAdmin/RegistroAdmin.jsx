@@ -114,6 +114,7 @@ export const RegistroAdmin = () => {
                 "auth/invalid-credential": "La contraseña no es correcta.",
                 "auth/wrong-password": "La contraseña no es correcta.",
                 "auth/too-many-requests": "Demasiados intentos. Esperá unos minutos.",
+                "auth/multi-factor-auth-required": "Esa cuenta tiene verificación en dos pasos. Pedile a la dueña que te sume con otro correo.",
                 "auth/weak-password": "La contraseña es muy débil.",
                 "permission-denied": "La invitación ya no es válida. Pedile a la dueña un link nuevo."
             };

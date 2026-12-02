@@ -1,4 +1,5 @@
 import {
+  multiFactor,
   onAuthStateChanged,
   signInWithEmailAndPassword,
   signOut,
@@ -35,16 +36,34 @@ const consultarEsAdmin = async (firebaseUser) => {
   }
 };
 
+// Verificación en dos pasos (2FA): si la cuenta tiene una app de autenticación activada y si
+// esta sesión se abrió con el código. Las reglas de Firestore miran lo mismo en el token.
+const consultarDosFactores = async (firebaseUser) => {
+  if (!firebaseUser) return { activado: false, enSesion: false };
+  const activado = multiFactor(firebaseUser).enrolledFactors.length > 0;
+  let enSesion = false;
+  try {
+    const { claims } = await firebaseUser.getIdTokenResult();
+    enSesion = Boolean(claims.firebase?.sign_in_second_factor);
+  } catch (error) {
+    console.error("No se pudo leer la sesión:", error);
+  }
+  return { activado, enSesion };
+};
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [esAdmin, setEsAdmin] = useState(false);
+  const [dosFactores, setDosFactores] = useState({ activado: false, enSesion: false });
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setLoading(true);
       setUser(firebaseUser);
-      setEsAdmin(await consultarEsAdmin(firebaseUser));
+      const [admin, dosPasos] = await Promise.all([consultarEsAdmin(firebaseUser), consultarDosFactores(firebaseUser)]);
+      setEsAdmin(admin);
+      setDosFactores(dosPasos);
       setLoading(false);
     });
 
@@ -55,6 +74,15 @@ export const AuthProvider = ({ children }) => {
   const refrescarRol = useCallback(async () => {
     const resultado = await consultarEsAdmin(auth.currentUser);
     setEsAdmin(resultado);
+    return resultado;
+  }, []);
+
+  // Después de activar el 2FA o de verificar el correo, para releer el estado de la cuenta.
+  const refrescarDosFactores = useCallback(async () => {
+    const actual = auth.currentUser;
+    if (actual) await actual.reload();
+    const resultado = await consultarDosFactores(auth.currentUser);
+    setDosFactores(resultado);
     return resultado;
   }, []);
 
@@ -71,7 +99,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, esAdmin, refrescarRol, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, esAdmin, dosFactores, refrescarRol, refrescarDosFactores, login, logout }}>
       {children}
     </AuthContext.Provider>
   );
