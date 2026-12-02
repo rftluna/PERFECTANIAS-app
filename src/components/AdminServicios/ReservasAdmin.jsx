@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { collection, getDocs, doc, writeBatch } from "firebase/firestore";
 import { db } from "../../firebase/config";
 import { toast } from "react-toastify";
+import { mensajeError } from "../../utils/mensajeError";
 
 const ROSA = "#d4a3b8";
 const ROSA_OSCURO = "#c47d9d";
@@ -148,7 +149,7 @@ export const ReservasAdmin = () => {
             toast.success("Turno cancelado y horarios liberados.");
         } catch (err) {
             console.error(err);
-            toast.error("No se pudo cancelar el turno: " + err.message);
+            toast.error("No se pudo cancelar el turno. " + mensajeError(err));
         } finally {
             setCancelandoId(null);
         }
