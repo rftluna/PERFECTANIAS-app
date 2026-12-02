@@ -24,8 +24,12 @@ const t = async (nombre, promesa) => {
 };
 
 // ---------- Invitaciones, administradoras y reseñas ----------
-const duena = env.authenticatedContext(DUENA, { email: "duena@x.com" }).firestore();
-const amiga = env.authenticatedContext("amiga", { email: "amiga@gmail.com" }).firestore();
+// Las administradoras entran con contraseña + código (2FA): el token lo indica en firebase.sign_in_second_factor.
+const DOS_FACTORES = { sign_in_provider: "password", sign_in_second_factor: "totp" };
+const duena = env.authenticatedContext(DUENA, { email: "duena@x.com", firebase: DOS_FACTORES }).firestore();
+const amiga = env.authenticatedContext("amiga", { email: "amiga@gmail.com", firebase: DOS_FACTORES }).firestore();
+const duenaSin2fa = env.authenticatedContext(DUENA, { email: "duena@x.com", firebase: { sign_in_provider: "password" } }).firestore();
+const amigaSin2fa = env.authenticatedContext("amiga", { email: "amiga@gmail.com", firebase: { sign_in_provider: "password" } }).firestore();
 const intrusa = env.authenticatedContext("intrusa", { email: "otra@gmail.com" }).firestore();
 const anon = env.unauthenticatedContext().firestore();
 
@@ -43,6 +47,11 @@ await t("amiga NO se da de alta con UID ajeno", assertFails(alta(amiga, "otra-ui
 await t("amiga se da de alta y consume la invitación", assertSucceeds(alta(amiga, "amiga", "amiga@gmail.com", code)));
 await t("invitación ya no existe", (async () => { const s = await getDoc(doc(anon, "invitaciones", code)); if (s.exists()) throw new Error("existe"); })());
 await t("amiga ya es admin: lee reservas", assertSucceeds(getDocs(collection(amiga, "reservas"))));
+await t("amiga sin 2FA NO lee reservas", assertFails(getDocs(collection(amigaSin2fa, "reservas"))));
+await t("amiga sin 2FA lee su propio doc de admin", assertSucceeds(getDoc(doc(amigaSin2fa, "admins", "amiga"))));
+await t("dueña sin 2FA NO lee reservas", assertFails(getDocs(collection(duenaSin2fa, "reservas"))));
+await t("dueña sin 2FA NO edita servicios", assertFails(setDoc(doc(duenaSin2fa, "servicios", "s2"), { name: "X", price: 1 })));
+await t("dueña sin 2FA NO crea invitaciones", assertFails(setDoc(doc(duenaSin2fa, "invitaciones", "4123456789abcdef0123456789abcdef"), { email: "a@b.com", creadaPor: "duena@x.com", creadaEn: Timestamp.now(), expiraEn: en(5) })));
 await t("amiga edita servicios", assertSucceeds(setDoc(doc(amiga, "servicios", "s1"), { name: "Lifting", price: 1 })));
 await t("amiga NO modifica su doc de admin", assertFails(setDoc(doc(amiga, "admins", "amiga"), { email: "amiga@gmail.com", nombre: "Y", invitacion: code, creadaEn: Timestamp.now() })));
 await t("intrusa NO lee admins", assertFails(getDoc(doc(intrusa, "admins", "amiga"))));

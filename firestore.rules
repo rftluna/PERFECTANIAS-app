@@ -12,11 +12,18 @@ service cloud.firestore {
         && request.auth.uid == 'OgWsAMKDYgQN8AhgDwjSvIzfjq72';
     }
 
-    // Administradoras: la dueña o quien tenga su documento en /admins (se suman por invitación).
+    // La sesión se abrió con contraseña + código de la app de autenticación (2FA, docs/DOS-FACTORES.md).
+    function conDosFactores() {
+      return request.auth != null
+        && request.auth.token.firebase.get('sign_in_second_factor', '') == 'totp';
+    }
+
+    // Administradoras: la dueña o quien tenga su documento en /admins (se suman por invitación),
+    // siempre con una sesión abierta con el segundo factor.
     function esAdmin() {
-      return esDuena()
-        || (request.auth != null
-            && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+      return conDosFactores()
+        && (esDuena()
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
 
     // Correo de la sesión, en minúsculas.
