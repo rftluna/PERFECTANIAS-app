@@ -106,7 +106,9 @@ export const ReservaDashboard = () => {
             <header className="perfectanias-header d-flex align-items-start justify-content-between flex-wrap gap-3 pb-3 mb-3 border-bottom">
                 <div className="d-flex align-items-center gap-3">
                     <img
-                        src="https://i.ibb.co/JWgZFvtx/logo.png"
+                        src="/logo.webp"
+                        width="170"
+                        height="170"
                         alt="Logo Perfectanias"
                         className="perfectanias-logo"
                         style={{ width: "68px", height: "68px", borderRadius: "16px", objectFit: "cover" }}

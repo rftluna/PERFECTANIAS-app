@@ -63,7 +63,9 @@ export const ModalSucursal = () => {
                         /* FASE 1: Logo duplicado de tamaño y texto en rosa */
                         <div className="py-5 splash-container d-flex flex-column align-items-center justify-content-center">
                             <img
-                                src="https://i.ibb.co/JWgZFvtx/logo.png"
+                                src="/logo.webp"
+                                width="170"
+                                height="170"
                                 alt="Perfectanias Logo"
                                 className="logo-magic-anim mb-3 img-fluid shadow-sm"
                                 style={{ width: "140px", height: "140px", objectFit: "contain", borderRadius: "50%" }}
