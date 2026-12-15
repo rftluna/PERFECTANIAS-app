@@ -6,6 +6,7 @@ import { FaCopy, FaDownload, FaExternalLinkAlt, FaImage, FaShareAlt, FaTrash } f
 import { db } from "../../firebase/config";
 import { SUCURSALES, armarTextoTurnos, cargarTurnosLibres, diaMes, hoyISO, lunesDe, sumarDias } from "../../utils/agenda";
 import { generarImagenTurnos } from "../../utils/imagenTurnos";
+import { mensajeError } from "../../utils/mensajeError";
 
 const ROSA = "#d4a3b8";
 
@@ -95,7 +96,7 @@ export const CompartirAdmin = () => {
             setDestinos(lista);
             return true;
         } catch (error) {
-            toast.error("No se pudo guardar: " + error.message);
+            toast.error("No se pudo guardar. " + mensajeError(error));
             return false;
         }
     };

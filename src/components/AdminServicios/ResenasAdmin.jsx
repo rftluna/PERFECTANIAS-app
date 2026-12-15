@@ -4,6 +4,7 @@ import { db } from "../../firebase/config";
 import { toast } from "react-toastify";
 import { Estrellas } from "../ResenasGoogle/ResenasGoogle";
 import { LINKS_POR_DEFECTO, LINK_MAPS_PERFECTANIAS, LINK_OPINIONES_AGENDAMAS, calcularPromedio, cargarResenasAgendamas, formatearFechaResena, formatearPuntaje, unirResenas } from "../ResenasGoogle/resenasUtils";
+import { mensajeError } from "../../utils/mensajeError";
 
 const ROSA = "#d4a3b8";
 
@@ -97,7 +98,7 @@ export const ResenasAdmin = () => {
             await cargar();
         } catch (err) {
             console.error(err);
-            toast.error("No se pudo guardar: " + err.message);
+            toast.error("No se pudo guardar. " + mensajeError(err));
         } finally {
             setGuardando(false);
         }
@@ -111,7 +112,7 @@ export const ResenasAdmin = () => {
             setResenas((prev) => prev.filter((x) => x.id !== r.id));
             toast.success("Opinión borrada.");
         } catch (err) {
-            toast.error("No se pudo borrar: " + err.message);
+            toast.error("No se pudo borrar. " + mensajeError(err));
         }
     };
 
@@ -131,7 +132,7 @@ export const ResenasAdmin = () => {
             toast.success(`Opinión de ${p.nombre} publicada.`);
             await cargar();
         } catch (err) {
-            toast.error("No se pudo aprobar: " + err.message);
+            toast.error("No se pudo aprobar. " + mensajeError(err));
         } finally {
             setProcesandoId(null);
         }
@@ -145,7 +146,7 @@ export const ResenasAdmin = () => {
             setPendientes((prev) => prev.filter((x) => x.id !== p.id));
             toast.info("Opinión descartada.");
         } catch (err) {
-            toast.error("No se pudo descartar: " + err.message);
+            toast.error("No se pudo descartar. " + mensajeError(err));
         } finally {
             setProcesandoId(null);
         }
@@ -161,7 +162,7 @@ export const ResenasAdmin = () => {
             });
             toast.success("Links guardados.");
         } catch (err) {
-            toast.error("No se pudo guardar: " + err.message);
+            toast.error("No se pudo guardar. " + mensajeError(err));
         } finally {
             setGuardandoLinks(false);
         }

@@ -117,7 +117,8 @@ export const RegistroAdmin = () => {
                 "auth/weak-password": "La contraseña es muy débil.",
                 "permission-denied": "La invitación ya no es válida. Pedile a la dueña un link nuevo."
             };
-            toast.error(mensajes[error?.code] || "No se pudo crear la cuenta. " + (error?.message || ""));
+            if (!mensajes[error?.code]) console.error(error);
+            toast.error(mensajes[error?.code] || "No se pudo crear la cuenta. Probá de nuevo en unos minutos.");
         } finally {
             setCreando(false);
         }

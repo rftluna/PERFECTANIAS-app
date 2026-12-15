@@ -14,6 +14,7 @@ import { AgendaAdmin } from "./AgendaAdmin";
 import { CompartirAdmin } from "./CompartirAdmin";
 import { FotoServicio } from "../IlustracionServicio/IlustracionServicio";
 import { CATEGORIA_POR_DEFECTO, DURACION_POR_DEFECTO, ORDENES, SECCIONES, SECCION_POR_DEFECTO, categoriasDe, duracionDe, limpiarCategoria, normalizarCategoria, ordenarServicios, seccionDe } from "../../utils/servicios";
+import { mensajeError } from "../../utils/mensajeError";
 
 const formInicial = {
     name: "",
@@ -139,7 +140,7 @@ export const AdminServicios = () => {
             cancelarEdicion();
             await Promise.all([cargarServicios(), refrescarCatalogoPublico()]);
         } catch (err) {
-            toast.error("Error al guardar: " + err.message);
+            toast.error("Error al guardar. " + mensajeError(err));
         } finally {
             setGuardando(false);
         }
@@ -153,7 +154,7 @@ export const AdminServicios = () => {
             if (editandoId === id) cancelarEdicion();
             await Promise.all([cargarServicios(), refrescarCatalogoPublico()]);
         } catch (err) {
-            toast.error("No se pudo eliminar: " + err.message);
+            toast.error("No se pudo eliminar. " + mensajeError(err));
         }
     };
 

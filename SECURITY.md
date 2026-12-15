@@ -30,6 +30,7 @@ documentada que pide una auditoría.
 16. **Scripts de instalación aprobados uno por uno** (`allowScripts` en package.json, npm 12+).
 17. **CI** (`.github/workflows/ci.yml`): lint, build y `npm audit` en cada PR.
 17b. **Reglas de Firestore versionadas y probadas** (`.github/workflows/firestore-reglas.yml`): 39 pruebas en el emulador en cada PR que las cambie y publicación automática al mergear a `main`, con una cuenta de servicio que solo tiene el rol *Administrador de reglas de Firebase* (secreto `FIREBASE_REGLAS_SA`).
+18b. **Copia de seguridad semanal cifrada** de Firestore y de las cuentas (`.github/workflows/copia-de-seguridad.yml`), guardada 90 días. Configuración y restauración: `docs/COPIAS-DE-SEGURIDAD.md`.
 18. **Escaneo semanal OWASP ZAP** (`.github/workflows/zap.yml`) del sitio publicado.
 
 ## Privacidad (ISO 27701 · Ley 25.326)

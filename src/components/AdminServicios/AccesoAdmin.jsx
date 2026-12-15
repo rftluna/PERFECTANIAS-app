@@ -24,7 +24,8 @@ const mensajeError = (error) => {
         case "auth/requires-recent-login":
             return "Por seguridad, cerrá sesión, volvé a entrar y repetí el cambio.";
         default:
-            return "No se pudo completar el cambio. " + (error?.message || "");
+            console.error(error);
+            return "No se pudo completar el cambio. Probá de nuevo en unos minutos.";
     }
 };
 

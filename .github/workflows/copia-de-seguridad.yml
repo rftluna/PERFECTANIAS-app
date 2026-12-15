@@ -1,0 +1,72 @@
+# Copia de seguridad semanal de Firestore y de las cuentas de Auth (el plan gratuito de Firebase
+# no incluye backups ni permite el export administrado). Lee todo con scripts/copia-firestore.mjs,
+# lo comprime en un .7z cifrado con contraseña y lo guarda como artifact de GitHub por 90 días.
+# Necesita dos secretos del repo (Settings → Secrets and variables → Actions):
+#   FIREBASE_COPIA_SA  JSON de una cuenta de servicio con los roles "Cloud Datastore Viewer"
+#                      y "Firebase Authentication Viewer" (solo lectura)
+#   BACKUP_PASSWORD    contraseña para cifrar la copia (16 caracteres o más; guardala bien)
+# Cómo configurarlo y restaurar: docs/COPIAS-DE-SEGURIDAD.md
+name: Copia de seguridad
+
+on:
+  schedule:
+    - cron: "23 6 * * 1" # lunes 03:23 (Argentina)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: copia-de-seguridad
+  cancel-in-progress: false
+
+jobs:
+  copia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Solo firebase-admin, en una carpeta aparte: no toca las dependencias de la web
+      - name: Instalar firebase-admin
+        run: npm install --prefix .copia-deps --no-save --no-audit --no-fund firebase-admin@13
+
+      - name: Exportar Firestore y cuentas
+        env:
+          FIREBASE_COPIA_SA: ${{ secrets.FIREBASE_COPIA_SA }}
+        run: |
+          set -euo pipefail
+          if [ -z "${FIREBASE_COPIA_SA:-}" ]; then
+            echo "::error::Falta el secreto FIREBASE_COPIA_SA (ver docs/COPIAS-DE-SEGURIDAD.md)"; exit 1
+          fi
+          # Los módulos ESM buscan las dependencias en node_modules al lado del script
+          ln -s "$GITHUB_WORKSPACE/.copia-deps/node_modules" scripts/node_modules
+          node scripts/copia-firestore.mjs copia
+          ls -l copia
+
+      - name: Cifrar la copia
+        env:
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ "${#BACKUP_PASSWORD}" -lt 16 ]; then
+            echo "::error::El secreto BACKUP_PASSWORD falta o tiene menos de 16 caracteres"; exit 1
+          fi
+          command -v 7z >/dev/null || sudo apt-get install -y -q p7zip-full
+          archivo="copia-$(date -u +%Y-%m-%d).7z"
+          # -mhe=on cifra también los nombres de archivo (AES-256)
+          7z a -t7z -mhe=on -p"$BACKUP_PASSWORD" "$archivo" ./copia/* > /dev/null
+          7z t -p"$BACKUP_PASSWORD" "$archivo" > /dev/null
+          rm -rf copia
+          echo "ARCHIVO=$archivo" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARCHIVO }}
+          path: ${{ env.ARCHIVO }}
+          retention-days: 90
+          if-no-files-found: error
+          compression-level: 0

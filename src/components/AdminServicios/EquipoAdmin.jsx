@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import { db } from "../../firebase/config";
 import { useAuth } from "../../context/AuthContext";
 import { DIAS_VALIDEZ_INVITACION, DUENA_UID } from "../../config/admins";
+import { mensajeError } from "../../utils/mensajeError";
 
 const ROSA = "#d4a3b8";
 
@@ -82,7 +83,7 @@ export const EquipoAdmin = () => {
             cargar();
         } catch (error) {
             console.error(error);
-            toast.error("No se pudo crear la invitación: " + error.message);
+            toast.error("No se pudo crear la invitación. " + mensajeError(error));
         } finally {
             setCreando(false);
         }
@@ -108,7 +109,7 @@ export const EquipoAdmin = () => {
             toast.success("Invitación cancelada.");
             cargar();
         } catch (error) {
-            toast.error("No se pudo cancelar: " + error.message);
+            toast.error("No se pudo cancelar. " + mensajeError(error));
         }
     };
 
@@ -119,7 +120,7 @@ export const EquipoAdmin = () => {
             toast.success("Acceso quitado.");
             cargar();
         } catch (error) {
-            toast.error("No se pudo quitar el acceso: " + error.message);
+            toast.error("No se pudo quitar el acceso. " + mensajeError(error));
         }
     };
 

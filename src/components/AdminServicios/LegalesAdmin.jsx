@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { db } from "../../firebase/config";
 import { DATOS_LEGALES_POR_DEFECTO, DOCUMENTOS_LEGALES, POLITICAS_SENA, camposFaltantes, cargarDatosLegales } from "../../utils/legales";
+import { mensajeError } from "../../utils/mensajeError";
 
 const ROSA = "#d4a3b8";
 
@@ -49,7 +50,7 @@ export const LegalesAdmin = () => {
             await cargarDatosLegales(true);
             toast.success("Datos legales guardados. Ya se ven en la web.");
         } catch (err) {
-            toast.error("No se pudo guardar: " + err.message);
+            toast.error("No se pudo guardar. " + mensajeError(err));
         } finally {
             setGuardando(false);
         }

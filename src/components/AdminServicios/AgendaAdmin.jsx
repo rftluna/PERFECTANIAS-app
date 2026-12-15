@@ -3,6 +3,7 @@ import { doc, serverTimestamp, writeBatch } from "firebase/firestore";
 import { toast } from "react-toastify";
 import { db } from "../../firebase/config";
 import { HORAS_AGENDA, SUCURSALES, cargarAgenda, cargarOcupados, diaMes, fechaLarga, hoyISO, idAgenda, lunesDe, sucursalPorId, sumarDias } from "../../utils/agenda";
+import { mensajeError } from "../../utils/mensajeError";
 
 const ROSA = "#d4a3b8";
 
@@ -110,7 +111,7 @@ export const AgendaAdmin = () => {
             });
             toast.success("Copiada. Revisá y tocá Guardar.");
         } catch (error) {
-            toast.error("No se pudo copiar: " + error.message);
+            toast.error("No se pudo copiar. " + mensajeError(error));
         }
     };
 
@@ -135,7 +136,7 @@ export const AgendaAdmin = () => {
             await cargar();
         } catch (error) {
             console.error(error);
-            toast.error("No se pudo guardar: " + error.message);
+            toast.error("No se pudo guardar. " + mensajeError(error));
         } finally {
             setGuardando(false);
         }
