@@ -3,7 +3,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import "react-toastify/dist/ReactToastify.css";
 import { ToastContainer } from "react-toastify";
 import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 import "./App.css";
 
 // 2. IMPORTACIONES DE LOS COMPONENTES DE PERFECTANIAS
@@ -13,6 +13,7 @@ import { Footer } from "./components/Footer/Footer";
 import { ReservaDashboard } from "./components/ReservaDashboard/ReservaDashboard";
 import { NotFound } from "./components/NotFound/NotFound";
 import { UbicacionMapa } from "./components/UbicacionMapa/UbicacionMapa";
+import { IntroPerfectanias } from "./components/IntroPerfectanias/IntroPerfectanias";
 
 // 3. IMPORTACIONES DE AUTENTICACIÓN
 import { ProtectedRoute } from "./components/ProtectedRoute/ProtectedRoute";
@@ -27,9 +28,14 @@ const RegistroAdmin = lazy(() => import("./components/RegistroAdmin/RegistroAdmi
 const CargandoPagina = () => <p className="text-center text-muted py-5">Cargando...</p>;
 
 function App() {
+    const location = useLocation();
+
     return (
         <TurnoProvider>
             <div className="d-flex flex-column min-vh-100 app-contenedor">
+                {/* PRESENTACIÓN AL ENTRAR A LA PORTADA: en cada visita a "/" (key = cada navegación) */}
+                {location.pathname === "/" && <IntroPerfectanias key={location.key} />}
+
                 {/* CONTENEDOR DE ALERTAS ANIMADAS (Toastify) */}
                 <ToastContainer position="top-right" autoClose={2500} theme="colored" />
 

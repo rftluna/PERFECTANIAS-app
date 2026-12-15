@@ -1,0 +1,115 @@
+/* Presentación al entrar a la portada (IntroPerfectanias.jsx). El fondo es blanco para que
+   el cuadrado blanco del logo no se note. Los puntos se mueven con JavaScript. */
+.intro-perf {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 50%, #ffffff 0%, #ffffff 45%, #fbeef4 100%);
+    animation: intro-perf-salir 0.8s cubic-bezier(0.76, 0, 0.24, 1) 3.2s both;
+}
+
+.intro-perf-orbita {
+    position: absolute;
+    inset: 0;
+}
+
+.intro-perf-punto {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #f3d9a4 0%, #d9a86c 45%, #c47d9d 100%);
+    box-shadow: 0 0 12px rgba(196, 125, 157, 0.55);
+    opacity: 0;
+    will-change: transform, opacity;
+}
+
+.intro-perf-centro {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    pointer-events: none;
+}
+
+.intro-perf-logo {
+    width: clamp(150px, 30vmin, 260px);
+    height: auto;
+    animation: intro-perf-logo 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.8s both;
+}
+
+.intro-perf-linea {
+    margin: 0;
+    color: #bd829d;
+    font-size: clamp(0.7rem, 2vw, 0.9rem);
+    font-weight: 600;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    animation: intro-perf-aparece 0.8s ease 1.5s both;
+}
+
+.intro-perf-saltar {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 1;
+    border: 1px solid #bd829d;
+    background: #ffffff;
+    padding: 6px 14px;
+    color: #bd829d;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    animation: intro-perf-aparece 0.4s ease 0.3s both;
+}
+
+.intro-perf-saltar:hover {
+    background: #bd829d;
+    color: #ffffff;
+}
+
+.intro-perf-saltar:focus-visible {
+    outline: 2px solid #bd829d;
+    outline-offset: 3px;
+}
+
+@keyframes intro-perf-aparece {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes intro-perf-logo {
+    from { opacity: 0; transform: scale(0.7) rotate(-6deg); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes intro-perf-salir {
+    from { transform: none; visibility: visible; }
+    to { transform: translateY(-100%); visibility: hidden; }
+}
+
+@keyframes intro-perf-fundido {
+    from { opacity: 1; }
+    to { opacity: 0; visibility: hidden; }
+}
+
+/* Movimiento reducido: sin desplazamientos; la presentación se funde */
+@media (prefers-reduced-motion: reduce) {
+    .intro-perf {
+        animation: intro-perf-fundido 0.5s ease 1.6s both;
+    }
+
+    .intro-perf-logo,
+    .intro-perf-linea,
+    .intro-perf-saltar {
+        animation: none;
+    }
+}
