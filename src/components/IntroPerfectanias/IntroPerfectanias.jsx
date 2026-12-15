@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTurno } from "../../context/TurnoContext";
 import "./IntroPerfectanias.css";
 
 const PUNTOS = 8;
@@ -15,15 +16,20 @@ const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
 const entre0y1 = (x) => Math.min(1, Math.max(0, x));
 
 /**
- * Presentación al entrar a la portada de Perfectanias: el logo aparece en el centro y, alrededor,
- * puntos rosa dorado llegan en espiral desde afuera y giran flotando. Sin fotos.
+ * Presentación de brillos al entrar a la portada de Perfectanias: el logo aparece en el centro y,
+ * alrededor, puntos rosa dorado llegan en espiral desde afuera y giran flotando. Sin fotos.
+ * Orden al entrar: "Preparando tu experiencia..." (ModalSucursal) → esta presentación → sucursales.
  * Se muestra en cada visita a la portada (ver App.jsx). Con "reducir movimiento" los puntos quedan fijos.
  */
 export function IntroPerfectanias() {
     const [abierta, setAbierta] = useState(true);
     const puntos = useRef([]);
+    // Empieza cuando termina la pantalla "Preparando tu experiencia"
+    const { splashTerminado } = useTurno();
 
     useEffect(() => {
+        // Todavía no empezó (espera "Preparando") o ya terminó: nada que animar
+        if (!splashTerminado || !abierta) return;
         const elementos = puntos.current.filter(Boolean);
         const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const inicio = performance.now();
@@ -69,20 +75,22 @@ export function IntroPerfectanias() {
         };
         cuadro = requestAnimationFrame(bucle);
         return () => cancelAnimationFrame(cuadro);
-    }, []);
+    }, [splashTerminado, abierta]);
 
     // Al terminar la animación (o al tocar Saltar) se quita del todo: la página queda libre.
-    if (!abierta) return null;
+    if (!abierta || !splashTerminado) return null;
+
+    const terminar = () => setAbierta(false);
 
     return (
         <section
             className="intro-perf"
             aria-label="Presentación de Perfectanias"
             onAnimationEnd={(e) => {
-                if (e.target === e.currentTarget) setAbierta(false);
+                if (e.target === e.currentTarget) terminar();
             }}
         >
-            <button type="button" className="intro-perf-saltar" onClick={() => setAbierta(false)}>
+            <button type="button" className="intro-perf-saltar" onClick={terminar}>
                 Saltar
             </button>
 
