@@ -40,6 +40,8 @@ export const TurnoProvider = ({ children }) => {
     });
 
     const [loading, setLoading] = useState(false);
+    // false mientras corre la pantalla "Preparando tu experiencia"; después va la presentación de brillos
+    const [splashTerminado, setSplashTerminado] = useState(false);
 
     // Catálogo de servicios: se carga una sola vez y lo comparten todas las pestañas.
     const [servicios, setServicios] = useState([]);
@@ -585,7 +587,9 @@ export const TurnoProvider = ({ children }) => {
 
                 finalizarReserva,
 
-                loading
+                loading,
+                splashTerminado,
+                setSplashTerminado
             }}
         >
             {children}

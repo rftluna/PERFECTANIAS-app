@@ -4,16 +4,23 @@ import { useTurno } from "../../context/TurnoContext";
 import { FaMapMarkerAlt } from "react-icons/fa";
 
 export const ModalSucursal = () => {
-    const { setSucursal, setPaso, sucursal } = useTurno();
+    const { setSucursal, setPaso, sucursal, setSplashTerminado } = useTurno();
     const [showSplash, setShowSplash] = useState(true);
 
-    // Temporizador de 3 segundos para la animación mágica inicial
+    // Temporizador de 3 segundos para la pantalla "Preparando tu experiencia".
+    // Al terminar avisa para que empiece la presentación de brillos (ver IntroPerfectanias).
     useEffect(() => {
+        if (sucursal) {
+            // Ya eligió sucursal: no hay pantalla de espera
+            setSplashTerminado(true);
+            return;
+        }
         const timer = setTimeout(() => {
             setShowSplash(false);
+            setSplashTerminado(true);
         }, 3000); // 3 segundos exactos
         return () => clearTimeout(timer);
-    }, []);
+    }, [sucursal, setSplashTerminado]);
 
     // El modal se muestra si no hay sucursal seleccionada
     const show = !sucursal;
