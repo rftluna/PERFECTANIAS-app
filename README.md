@@ -1,20 +1,15 @@
+# Perfectanias
 
-# React + Vite
+Turnos online para el salón Perfectanias (pestañas, cejas y uñas): catálogo de servicios, reserva con seña, reseñas y panel de administración.
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+- **Stack:** React + Vite, Firebase (Firestore, Auth y App Check), EmailJS. Publicado en Vercel.
+- **Desarrollo:** `npm ci` y `npm run dev`. Las variables de entorno están en `.env.example`.
+- **Calidad:** `npm run lint`, `npm run build` y `npm run test:reglas` (pruebas de las reglas de Firestore con el emulador).
 
-Currently, two official plugins are available:
+## Documentación
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- [`SECURITY.md`](SECURITY.md): cómo está protegida la app y cómo reportar un problema.
+- [`docs/COPIAS-DE-SEGURIDAD.md`](docs/COPIAS-DE-SEGURIDAD.md): copia semanal de Firestore y cómo restaurarla.
+- [`docs/DOS-FACTORES.md`](docs/DOS-FACTORES.md): verificación en dos pasos del panel (cuando se mergee).
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
-
-# Proyecto-REACT-JS
-Pre-entrega del proyecto React JS 2026
+Los textos legales (términos, privacidad, cancelación y arrepentimiento) se completan desde el panel `/admin` → Legales.
