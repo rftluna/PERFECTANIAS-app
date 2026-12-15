@@ -1,6 +1,6 @@
 import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { sendPasswordResetEmail } from "firebase/auth";
+import { TotpMultiFactorGenerator, getMultiFactorResolver, sendPasswordResetEmail } from "firebase/auth";
 import { auth } from "../../firebase/config";
 import { toast } from "react-toastify";
 import "./Login.css";
@@ -19,7 +19,9 @@ export const Login = () => {
     const { user, login } = useAuth();
     const navigate = useNavigate();
 
-    const [vista, setVista] = useState("login"); // "login" | "recuperar" | "enviado"
+    const [vista, setVista] = useState("login"); // "login" | "codigo" | "recuperar" | "enviado"
+    const [resolver, setResolver] = useState(null); // segundo paso del ingreso (2FA)
+    const [codigo, setCodigo] = useState("");
     const [formData, setFormData] = useState({ email: "", password: "" });
     const [ingresando, setIngresando] = useState(false);
     const [restantes, setRestantes] = useState(intentosRestantes());
@@ -63,6 +65,15 @@ export const Login = () => {
             toast.success("Bienvenida al panel de Perfectanias.");
             navigate("/admin", { replace: true });
         } catch (error) {
+            if (error?.code === "auth/multi-factor-auth-required") {
+                // Contraseña correcta: falta el código de la app de autenticación.
+                reiniciarIntentos();
+                setResolver(getMultiFactorResolver(auth, error));
+                setCodigo("");
+                setFormData((f) => ({ ...f, password: "" }));
+                setVista("codigo");
+                return;
+            }
             console.error(error);
 
             if (error?.code === "auth/too-many-requests") {
@@ -82,6 +93,37 @@ export const Login = () => {
                 // Mensaje genérico: no revela si falló el correo o la contraseña.
                 toast.error(`Correo o contraseña incorrectos. Te ${quedan === 1 ? "queda 1 intento" : `quedan ${quedan} intentos`}.`);
             }
+        } finally {
+            setIngresando(false);
+        }
+    };
+
+    const handleCodigo = async (e) => {
+        e.preventDefault();
+        const limpio = codigo.replace(/\s/g, "");
+        if (!/^\d{6}$/.test(limpio)) {
+            toast.warning("El código tiene 6 números.");
+            return;
+        }
+        const factor = resolver?.hints.find((h) => h.factorId === TotpMultiFactorGenerator.FACTOR_ID);
+        if (!factor) {
+            toast.error("Esta cuenta no tiene una app de autenticación activada.");
+            setVista("login");
+            return;
+        }
+        setIngresando(true);
+        try {
+            await resolver.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(factor.uid, limpio));
+            toast.success("Bienvenida al panel de Perfectanias.");
+            navigate("/admin", { replace: true });
+        } catch (error) {
+            console.error(error);
+            setCodigo("");
+            if (error?.code === "auth/too-many-requests") toast.error("Demasiados intentos. Esperá unos minutos.");
+            else if (error?.code === "auth/code-expired" || error?.code === "auth/missing-multi-factor-session") {
+                toast.error("Pasó demasiado tiempo. Ingresá la contraseña de nuevo.");
+                setVista("login");
+            } else toast.error("Código incorrecto o vencido. Fijate que la hora del celular esté bien y probá con el código nuevo.");
         } finally {
             setIngresando(false);
         }
@@ -151,6 +193,27 @@ export const Login = () => {
                         }}
                     >
                         ¿Olvidaste tu contraseña?
+                    </button>
+                </form>
+            )}
+
+            {vista === "codigo" && (
+                <form onSubmit={handleCodigo} className="login-form">
+                    <div className="login-icono">🛡️</div>
+                    <h2>Verificación en dos pasos</h2>
+                    <p className="login-subtitulo">Abrí tu app de autenticación y escribí el código de 6 números de Perfectanias.</p>
+
+                    <div className="form-group">
+                        <label htmlFor="login-codigo">Código</label>
+                        <input id="login-codigo" inputMode="numeric" autoComplete="one-time-code" maxLength={7} autoFocus value={codigo} onChange={(e) => setCodigo(e.target.value)} required />
+                    </div>
+
+                    <button className="btn-login-rosa" type="submit" disabled={ingresando}>
+                        {ingresando ? "Verificando..." : "Entrar"}
+                    </button>
+
+                    <button type="button" className="login-link-olvido" onClick={() => setVista("login")}>
+                        ← Volver
                     </button>
                 </form>
             )}

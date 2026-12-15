@@ -9,6 +9,7 @@ documentada que pide una auditoría.
 2. **Alta de administradoras por invitación**: código secreto de 32 caracteres (128 bits), válido hasta 30 días, de un solo uso (se borra al usarlo) y atado al email invitado.
 3. **Contraseña fuerte obligatoria** (`src/utils/seguridadPassword.js`) con checklist en vivo.
 4. **Límite de intentos de login**: 6 fallidos bloquean 15 minutos (se suma al límite de Firebase Auth).
+4b. **Verificación en dos pasos (2FA) en el panel**: después de la contraseña se pide el código de 6 números de una app de autenticación (TOTP de Firebase Authentication con Identity Platform). La primera vez se activa con un QR (`src/components/DosFactores`). Las reglas de Firestore exigen una sesión abierta con el código (`sign_in_second_factor`). Guía: `docs/DOS-FACTORES.md`.
 5. **Cierre de sesión automático del panel** tras 30 minutos sin actividad (`src/utils/useCierreInactividad.js`).
 6. **Panel fuera de buscadores**: `Disallow: /admin` en robots.txt y `X-Robots-Tag: noindex` en `/admin`.
 
