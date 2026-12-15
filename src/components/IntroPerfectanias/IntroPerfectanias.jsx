@@ -18,18 +18,23 @@ const entre0y1 = (x) => Math.min(1, Math.max(0, x));
 /**
  * Presentación de brillos al entrar a la portada de Perfectanias: el logo aparece en el centro y,
  * alrededor, puntos rosa dorado llegan en espiral desde afuera y giran flotando. Sin fotos.
- * Orden al entrar: "Preparando tu experiencia..." (ModalSucursal) → esta presentación → sucursales.
+ * Orden al entrar: esta presentación → "Preparando tu experiencia..." (ModalSucursal) → sucursales.
  * Se muestra en cada visita a la portada (ver App.jsx). Con "reducir movimiento" los puntos quedan fijos.
  */
 export function IntroPerfectanias() {
     const [abierta, setAbierta] = useState(true);
     const puntos = useRef([]);
-    // Empieza cuando termina la pantalla "Preparando tu experiencia"
-    const { splashTerminado } = useTurno();
+    const { setIntroTerminada } = useTurno();
+
+    // Mientras dura la presentación, "Preparando tu experiencia" espera (ver ModalSucursal)
+    useEffect(() => {
+        setIntroTerminada(false);
+        return () => setIntroTerminada(true);
+    }, [setIntroTerminada]);
 
     useEffect(() => {
-        // Todavía no empezó (espera "Preparando") o ya terminó: nada que animar
-        if (!splashTerminado || !abierta) return;
+        // Ya terminó: nada que animar
+        if (!abierta) return;
         const elementos = puntos.current.filter(Boolean);
         const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const inicio = performance.now();
@@ -75,12 +80,15 @@ export function IntroPerfectanias() {
         };
         cuadro = requestAnimationFrame(bucle);
         return () => cancelAnimationFrame(cuadro);
-    }, [splashTerminado, abierta]);
+    }, [abierta]);
 
-    // Al terminar la animación (o al tocar Saltar) se quita del todo: la página queda libre.
-    if (!abierta || !splashTerminado) return null;
+    // Al terminar la animación (o al tocar Saltar) se quita del todo y sigue "Preparando tu experiencia".
+    if (!abierta) return null;
 
-    const terminar = () => setAbierta(false);
+    const terminar = () => {
+        setIntroTerminada(true);
+        setAbierta(false);
+    };
 
     return (
         <section
