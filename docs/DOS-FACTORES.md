@@ -40,11 +40,14 @@ hasta un minuto antes o después, por si la hora del celular está un poco corri
 4. El panel cierra la sesión: volver a entrar con la contraseña **y** el código.
 
 Mientras los pasos 1 y 2 no estén hechos, el panel avisa que el 2FA no está habilitado y deja
-seguir solo con la contraseña.
+seguir solo con la contraseña. Y mientras no se haga el paso 4, cada pantalla del alta tiene
+**"Activarla más tarde y seguir al panel"**: nadie queda sin acceso si el mail tarda o se pierde.
 
 ## 4. Publicar las reglas que lo exigen
 
-Con todas las administradoras ya activadas, mergear el PR **"Reglas: exigir el 2FA en el panel"**.
+Con todas las administradoras ya activadas, mergear el PR **"Reglas: exigir el 2FA en el panel"**,
+que además tiene que pasar `DOS_FACTORES_OBLIGATORIO` a `true` en `src/config/admins.js` (así el
+panel deja de ofrecer "Activarla más tarde").
 Al mergear, GitHub publica las reglas solo (`.github/workflows/firestore-reglas.yml`). Desde ese
 momento Firestore rechaza cualquier lectura o cambio del panel hecho con una sesión sin código.
 

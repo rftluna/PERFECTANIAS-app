@@ -10,7 +10,21 @@ import { useCierreInactividad } from "../../utils/useCierreInactividad";
 export const ProtectedRoute = ({ children }) => {
   const { user, loading, esAdmin, dosFactores, logout } = useAuth();
   // Solo se usa si Firebase todavía no tiene habilitada la verificación en dos pasos.
-  const [sinDosFactores, setSinDosFactores] = useState(false);
+  const [sinDosFactores, setSinDosFactores] = useState(() => {
+    try {
+      return sessionStorage.getItem("perfectanias_2fa_mas_tarde") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const saltearDosFactores = () => {
+    try {
+      sessionStorage.setItem("perfectanias_2fa_mas_tarde", "1");
+    } catch {
+      // Sin almacenamiento: se vuelve a preguntar al recargar.
+    }
+    setSinDosFactores(true);
+  };
   // El panel se cierra solo después de 30 minutos sin actividad.
   useCierreInactividad(Boolean(user && esAdmin), logout);
 
@@ -36,7 +50,7 @@ export const ProtectedRoute = ({ children }) => {
   if (!dosFactores.activado && !sinDosFactores) {
     return (
       <Suspense fallback={<p className="text-center text-muted py-5">Cargando...</p>}>
-        <ActivarDosFactores onSaltear={() => setSinDosFactores(true)} />
+        <ActivarDosFactores onSaltear={saltearDosFactores} />
       </Suspense>
     );
   }

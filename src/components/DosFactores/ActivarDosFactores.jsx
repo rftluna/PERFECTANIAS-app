@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { toast } from "react-toastify";
 import { auth } from "../../firebase/config";
 import { useAuth } from "../../context/AuthContext";
+import { DOS_FACTORES_OBLIGATORIO } from "../../config/admins";
 import "../Login/Login.css";
 
 const ROSA = { backgroundColor: "#d4a3b8", color: "#ffffff" };
@@ -154,6 +155,13 @@ export const ActivarDosFactores = ({ onSaltear }) => {
                             Seguir al panel
                         </button>
                     </>
+                )}
+
+                {/* Mientras no sea obligatoria, nadie queda trabado: se puede seguir y activarla otro día. */}
+                {!DOS_FACTORES_OBLIGATORIO && paso !== "no-disponible" && (
+                    <button type="button" className="login-link-olvido mt-3" onClick={onSaltear}>
+                        Activarla más tarde y seguir al panel
+                    </button>
                 )}
 
                 <button type="button" onClick={logout} className="btn rounded-pill px-4 border-0 fw-bold mt-3" style={ROSA}>
