@@ -49,6 +49,8 @@ documentada que pide una auditoría.
 - **GitHub**: `main` protegida (cambios solo por Pull Request), *secret scanning* con *push protection*, CodeQL y alertas de Dependabot.
 
 ## Pendientes que se configuran fuera del código
+Paso a paso de cada una en [`docs/CONFIGURACION-CONSOLAS.md`](docs/CONFIGURACION-CONSOLAS.md).
+
 - **Firebase App Check: pasar a *Enforce*** en Firestore y Authentication después de comprobar en las métricas que casi todos los pedidos llegan verificados.
 - **Restringir la API key de Firebase** por dominio (Google Cloud Console → Credenciales → referentes HTTP).
 - **EmailJS**: limitar orígenes permitidos al dominio de la web y fijar límite de envíos.

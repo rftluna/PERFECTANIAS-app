@@ -29,6 +29,9 @@ export const AgendaAdmin = () => {
     const [ocupados, setOcupados] = useState(new Set());
     const [cargando, setCargando] = useState(true);
     const [guardando, setGuardando] = useState(false);
+    const [semanasRepetir, setSemanasRepetir] = useState(4);
+    const [repitiendo, setRepitiendo] = useState(false);
+    const [ayudaAbierta, setAyudaAbierta] = useState(false);
 
     const hoy = hoyISO();
     const domingo = sumarDias(lunes, 6);
@@ -115,6 +118,57 @@ export const AgendaAdmin = () => {
         }
     };
 
+    // Repite la semana guardada en las próximas semanas (mismo día de la semana, sucursales y horarios).
+    // Solo completa los días que todavía no tienen agenda en esa sucursal: nunca pisa lo ya cargado.
+    const repetirSemana = async () => {
+        if (hayCambios) {
+            toast.warning("Primero tocá Guardar agenda, así se repite lo que ves.");
+            return;
+        }
+        const diasConTurnos = Object.entries(guardada).filter(([, dia]) => Object.values(dia).some((h) => h.length > 0));
+        if (diasConTurnos.length === 0) {
+            toast.info("Esta semana no tiene horarios cargados para repetir.");
+            return;
+        }
+        if (!window.confirm(`¿Repetir esta semana en las próximas ${semanasRepetir} semanas? Solo se completan los días que todavía no tienen horarios en esa sucursal; lo que ya cargaste no se toca.`)) return;
+
+        setRepitiendo(true);
+        try {
+            const desde = sumarDias(lunes, 7);
+            const hasta = sumarDias(lunes, 7 * semanasRepetir + 6);
+            const existentes = new Set((await cargarAgenda(desde, hasta)).map((a) => idAgenda(a.fecha, a.sucursalId)));
+            const batch = writeBatch(db);
+            let creados = 0;
+            let salteados = 0;
+            for (let semanaN = 1; semanaN <= semanasRepetir; semanaN++) {
+                diasConTurnos.forEach(([fecha, dia]) => {
+                    const destino = sumarDias(fecha, 7 * semanaN);
+                    if (destino < hoy) return;
+                    Object.entries(dia).forEach(([suc, horas]) => {
+                        if (!horas.length) return;
+                        if (existentes.has(idAgenda(destino, suc))) {
+                            salteados++;
+                            return;
+                        }
+                        batch.set(doc(db, "agenda", idAgenda(destino, suc)), { fecha: destino, sucursalId: suc, horas: [...horas].sort(), actualizadoEn: serverTimestamp() });
+                        creados++;
+                    });
+                });
+            }
+            if (creados > 0) await batch.commit();
+            toast.success(
+                creados > 0
+                    ? `Listo: ${creados} ${creados === 1 ? "día cargado" : "días cargados"} hasta el ${diaMes(hasta)}.${salteados ? ` ${salteados === 1 ? "1 ya tenía horarios y no se tocó" : `${salteados} ya tenían horarios y no se tocaron`}.` : ""}`
+                    : "Esas semanas ya tenían horarios cargados: no se cambió nada."
+            );
+        } catch (error) {
+            console.error(error);
+            toast.error("No se pudo repetir. " + mensajeError(error));
+        } finally {
+            setRepitiendo(false);
+        }
+    };
+
     const guardar = async () => {
         setGuardando(true);
         try {
@@ -189,6 +243,28 @@ export const AgendaAdmin = () => {
                 <button type="button" className="btn btn-sm btn-link p-0" style={{ color: "#bd829d" }} onClick={copiarSemanaAnterior} disabled={cargando}>
                     Copiar la semana anterior
                 </button>
+            </div>
+
+            {/* AYUDA */}
+            <div className="mb-3">
+                <button type="button" className="btn btn-sm btn-link p-0" style={{ color: "#bd829d" }} onClick={() => setAyudaAbierta((v) => !v)} aria-expanded={ayudaAbierta}>
+                    {ayudaAbierta ? "▾" : "▸"} ¿Cómo se usa?
+                </button>
+                {ayudaAbierta && (
+                    <ol className="small mt-2 mb-0 p-3 rounded-3" style={{ backgroundColor: "#fff7fa", border: "1px solid #f1e3e9", paddingLeft: "2rem" }}>
+                        <li>
+                            En cada día tocá <strong>“+ Abrir turnos en…”</strong> y elegí la sucursal.
+                        </li>
+                        <li>Tocá los horarios que atendés: quedan en rosa. Tocá de nuevo para sacarlos.</li>
+                        <li>
+                            Tocá <strong>Guardar agenda</strong>. Desde ese momento las clientas ven y reservan esos horarios.
+                        </li>
+                        <li>
+                            Para no cargar cada semana: con la semana armada y guardada, usá <strong>“Repetir esta semana”</strong> (abajo) y elegí cuántas semanas.
+                        </li>
+                        <li>Los horarios con 🔒 ya los reservó una clienta: para liberarlos, cancelá el turno en Reservas.</li>
+                    </ol>
+                )}
             </div>
 
             {cargando ? (
@@ -279,6 +355,22 @@ export const AgendaAdmin = () => {
                 </button>
                 {hayCambios && <small style={{ color: "#b04a68" }}>Tenés cambios sin guardar.</small>}
                 <small className="text-muted">🔒 = horario ya reservado por una clienta.</small>
+            </div>
+
+            {/* REPETIR LA SEMANA */}
+            <div className="d-flex align-items-center gap-2 flex-wrap mt-3 p-3 rounded-3" style={{ backgroundColor: "#fff7fa", border: "1px solid #f1e3e9" }}>
+                <span className="small fw-semibold">🔁 Repetir esta semana en las próximas</span>
+                <select className="form-select form-select-sm" style={{ width: "auto" }} value={semanasRepetir} onChange={(e) => setSemanasRepetir(Number(e.target.value))} aria-label="Cantidad de semanas a repetir">
+                    {[1, 2, 3, 4, 6, 8].map((n) => (
+                        <option key={n} value={n}>
+                            {n} {n === 1 ? "semana" : "semanas"}
+                        </option>
+                    ))}
+                </select>
+                <button type="button" className="btn btn-sm rounded-pill fw-semibold px-3" style={{ backgroundColor: "#fff0f5", color: "#c47d9d", border: "1px solid #ead1dc" }} onClick={repetirSemana} disabled={repitiendo || cargando || guardando}>
+                    {repitiendo ? "Repitiendo..." : "Repetir"}
+                </button>
+                <small className="text-muted w-100">No pisa días que ya tengan horarios en esa sucursal.</small>
             </div>
         </div>
     );
